@@ -1,0 +1,16 @@
+{
+  "name": "PyQuest - Python Learning Adventure",
+  "short_name": "PyQuest",
+  "description": "Interactive Python learning adventure for Grade 6 students (ages 11-12)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

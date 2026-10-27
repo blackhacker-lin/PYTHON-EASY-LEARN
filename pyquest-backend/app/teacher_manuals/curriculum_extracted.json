@@ -1,0 +1,992 @@
+{
+  "1": {
+    "level_id": 1,
+    "level_title": "Hello Python",
+    "lessons": [
+      {
+        "lesson_id": "1-1",
+        "level_id": 1,
+        "level_title": "Hello Python",
+        "title": "The Talking Robot: print()",
+        "estimated_minutes": 3,
+        "concept": "### What is Python?\nPython is a super friendly language you can use to talk to your computer! Just like you speak English with your friends, you use Python to tell the computer what games, animations, and math to do.\n\n### The Magic Spell: \\",
+        "story": "Imagine giving your pet robot a megaphone! Whenever you whisper `print(\\",
+        "starter_code": "# Cast your first spell!\\nprint(\"Hello, World!\")\\n",
+        "solution_code": "print(\"Hello, World!\")\\n",
+        "expected_output": "Optimus-Py is online!\\n42"
+      },
+      {
+        "lesson_id": "1-2",
+        "level_id": 1,
+        "level_title": "Hello Python",
+        "title": "Multiple Spell Chants",
+        "estimated_minutes": 4,
+        "concept": "### Speaking in Full Sentences\nYou don't have to stop at just one line! You can call \\",
+        "story": "Like cheerleaders chanting line by line at a cricket match: first shout the team name, then shout",
+        "starter_code": "# Print two lines: your favorite game, then your favorite snack!\\nprint(\"Minecraft\")\\n",
+        "solution_code": "print(\"Minecraft\")\\nprint(\"Pizza\")\\n",
+        "expected_output": "Go Tigers!\\nScore the Goal!"
+      },
+      {
+        "lesson_id": "1-3",
+        "level_id": 1,
+        "level_title": "Hello Python",
+        "title": "Secret Scribbles: Comments (#)",
+        "estimated_minutes": 3,
+        "concept": "### Notes for Humans, Invisible to Computers!\nSometimes programmers want to write notes to remind themselves how their code works, or to leave funny secret messages.\n\nIn Python, any line starting with a hash symbol \\",
+        "story": "Think of `#` like writing in invisible ink that only human detectives with special glasses can see, while the robot computer walks right past it.",
+        "starter_code": "# Write a comment explaining who you are below\\n# My name is ...\\nprint(\"PyQuest Explorer\")\\n",
+        "solution_code": "# My name is Aarav\\nprint(\"PyQuest Explorer\")\\n",
+        "expected_output": "Player ready!"
+      },
+      {
+        "lesson_id": "1-4",
+        "level_id": 1,
+        "level_title": "Hello Python",
+        "title": "Cooking Up Instructions (Order of Execution)",
+        "estimated_minutes": 4,
+        "concept": "### Step by Step, Like a Recipe\nComputers are very obedient: they follow your instructions strictly **from top to bottom**, one line after the other.\n\nJust like baking a cake:\n1. Crack the eggs\n2. Mix the batter\n3. Bake in oven\n\nIf you change the order of your \\",
+        "story": "If you put your shoes on before your socks, funny things happen! Python always follows order 1, 2, 3.",
+        "starter_code": "# Create a rocket countdown: 3, 2, 1, Blast off!\\nprint(\"3\")\\nprint(\"2\")\\n",
+        "solution_code": "print(\"3\")\\nprint(\"2\")\\nprint(\"1\")\\nprint(\"Blast off!\")\\n",
+        "expected_output": "Red - Stop\\nYellow - Get Ready\\nGreen - Go"
+      },
+      {
+        "lesson_id": "1-5",
+        "level_id": 1,
+        "level_title": "Hello Python",
+        "title": "Your First Robot Hero (Mini Project)",
+        "estimated_minutes": 5,
+        "concept": "### Put It All Together!\nNow let's build your very first interactive pet robot introduction card!\n\nUse comments to organize your code into sections:\n1. Robot Name\n2. Robot Superpower\n3. A ready for action signal!\n\nExample:\n\\",
+        "story": "You",
+        "starter_code": "# Robot Character Card\\n# Section 1: Name\\nprint(\"Name: Robo-Dog\")\\n# Section 2: Power\\nprint(\"Power: Jetpack\")\\n",
+        "solution_code": "# Robot Character Card\\n# Section 1: Name\\nprint(\"Name: Robo-Dog\")\\n# Section 2: Power\\nprint(\"Power: Jetpack\")\\nprint(\"Ready for action!\")\\n",
+        "expected_output": "Player: Optimus-Py\\nSkill: Python Master"
+      }
+    ]
+  },
+  "2": {
+    "level_id": 2,
+    "level_title": "Variables & Data Types",
+    "lessons": [
+      {
+        "lesson_id": "2-1",
+        "level_id": 2,
+        "level_title": "Variables & Data Types",
+        "title": "Magic Labeled Boxes: Variables",
+        "estimated_minutes": 4,
+        "concept": "### What is a Variable?\nA **variable** is like a cardboard box with a name tag stuck on the front. You can store something inside the box, and whenever you need it, you just call out the box's name!\n\n### Storing Something with \\",
+        "story": "Think of your cricket jersey! Your name is printed on the back, and every time the score changes, the scoreboard updates your box.",
+        "starter_code": "# Create a variable named hero and set it to \"Iron Man\"\\nhero = \"Iron Man\"\\nprint(hero)\\n",
+        "solution_code": "hero = \"Iron Man\"\\nprint(hero)\\n",
+        "expected_output": "Iron Man"
+      },
+      {
+        "lesson_id": "2-2",
+        "level_id": 2,
+        "level_title": "Variables & Data Types",
+        "title": "Numbers vs Words: int, float, str",
+        "estimated_minutes": 4,
+        "concept": "### Three Major Data Types\nPython knows the difference between different kinds of treasures:\n\n1. **\\",
+        "story": "If you buy an ice cream for \\$2.50, the price is a float! If you buy 3 scoops, the scoop count is an int!",
+        "starter_code": "# Store your age (int) and height in meters (float)\\nage = 11\\nheight = 1.45\\nprint(age)\\nprint(height)\\n",
+        "solution_code": "age = 11\\nheight = 1.45\\nprint(age)\\nprint(height)\\n",
+        "expected_output": "11\\n1.45"
+      },
+      {
+        "lesson_id": "2-3",
+        "level_id": 2,
+        "level_title": "Variables & Data Types",
+        "title": "Yes or No? Booleans (bool)",
+        "estimated_minutes": 3,
+        "concept": "### The Two Magic Truths\nIn video games, questions often have only two possible answers:\n- Is the door unlocked?\n- Does the player have game over?\n\nIn Python, we call this a **Boolean** (\\",
+        "story": "Like a light switch in your bedroom! It can only be ON (\\`True\\`) or OFF (\\`False\\`). No in-between!",
+        "starter_code": "# Create a boolean variable has_key and set it to True\\nhas_key = True\\nprint(has_key)\\n",
+        "solution_code": "has_key = True\\nprint(has_key)\\n",
+        "expected_output": "True"
+      },
+      {
+        "lesson_id": "2-4",
+        "level_id": 2,
+        "level_title": "Variables & Data Types",
+        "title": "Talking Back: input()",
+        "estimated_minutes": 5,
+        "concept": "### Asking the User Questions\nWant your program to be interactive? Use the \\",
+        "story": "When you start a new role-playing game, it asks:",
+        "starter_code": "# Ask for favorite color and print it\\nfav_color = input(\"Favorite color: \")\\nprint(fav_color)\\n",
+        "solution_code": "fav_color = input(\"Favorite color: \")\\nprint(fav_color)\\n",
+        "expected_output": "Favorite color: Blue"
+      },
+      {
+        "lesson_id": "2-5",
+        "level_id": 2,
+        "level_title": "Variables & Data Types",
+        "title": "Shape Shifting: Type Casting",
+        "estimated_minutes": 5,
+        "concept": "### Converting Types with int() and str()\nSince \\",
+        "story": "Like Pok\u00e9mon evolving! An Eevee changes into a Vaporeon: a string changes into a real integer ready for math battles!",
+        "starter_code": "# Convert string \"15\" into an int and add 5\\ns = \"15\"\\nnum = int(s)\\nprint(num + 5)\\n",
+        "solution_code": "s = \"15\"\\nnum = int(s)\\nprint(num + 5)\\n",
+        "expected_output": "20"
+      }
+    ]
+  },
+  "3": {
+    "level_id": 3,
+    "level_title": "Operators & Expressions",
+    "lessons": [
+      {
+        "lesson_id": "3-1",
+        "level_id": 3,
+        "level_title": "Operators & Expressions",
+        "title": "Math Wizards: +, -, *, /",
+        "estimated_minutes": 4,
+        "concept": "### Basic Arithmetic\nPython is faster than any pocket calculator in the galaxy!\n- \\",
+        "story": "At an arcade, each token costs \\$2. If you buy 6 tokens and find a \\$5 discount coupon, how much do you pay?",
+        "starter_code": "# Calculate 12 * 4 and print it\\nresult = 12 * 4\\nprint(result)\\n",
+        "solution_code": "result = 12 * 4\\nprint(result)\\n",
+        "expected_output": "48"
+      },
+      {
+        "lesson_id": "3-2",
+        "level_id": 3,
+        "level_title": "Operators & Expressions",
+        "title": "Floor Division & Leftovers: // and %",
+        "estimated_minutes": 5,
+        "concept": "### Two Secret Math Superpowers\n1. **Floor Division \\",
+        "story": "Imagine sharing 14 slices of pizza equally among 4 friends. Each friend gets 3 whole slices (`14 // 4`), and 2 slices are left in the box for your dog (`14 % 4`)!",
+        "starter_code": "# Find the leftover when 17 is divided by 5\\nremainder = 17 % 5\\nprint(remainder)\\n",
+        "solution_code": "remainder = 17 % 5\\nprint(remainder)\\n",
+        "expected_output": "2"
+      },
+      {
+        "lesson_id": "3-3",
+        "level_id": 3,
+        "level_title": "Operators & Expressions",
+        "title": "Powering Up: ** (Exponents)",
+        "estimated_minutes": 3,
+        "concept": "### Exponential Powers\nIn video games, characters level up exponentially!\nTo raise a number to a power (like $2^3 = 2 \\\\times 2 \\\\times 2 = 8$), Python uses two stars: \\",
+        "story": "A Minecraft creeper blast starts at radius 2, and double-powers to $2^4 = 16$ blocks!",
+        "starter_code": "# Calculate 3 to the power of 3 (3 ** 3)\\npower = 3 ** 3\\nprint(power)\\n",
+        "solution_code": "power = 3 ** 3\\nprint(power)\\n",
+        "expected_output": "27"
+      },
+      {
+        "lesson_id": "3-4",
+        "level_id": 3,
+        "level_title": "Operators & Expressions",
+        "title": "True or False Face-off: Comparisons",
+        "estimated_minutes": 4,
+        "concept": "### Comparing Two Numbers\nComparisons ask Python a question that always evaluates to \\",
+        "story": "Like the height sign at a theme park rollercoaster:",
+        "starter_code": "# Check if 15 is greater than 10\\nis_greater = 15 > 10\\nprint(is_greater)\\n",
+        "solution_code": "is_greater = 15 > 10\\nprint(is_greater)\\n",
+        "expected_output": "True"
+      },
+      {
+        "lesson_id": "3-5",
+        "level_id": 3,
+        "level_title": "Operators & Expressions",
+        "title": "Cool Talking with f-strings",
+        "estimated_minutes": 5,
+        "concept": "### Formatted Strings (f-strings)\nEarlier we learned that gluing text and numbers with \\",
+        "story": "Like filling out a comic book speech bubble: you write the story and plug in your character",
+        "starter_code": "hero = \"Pikachu\"\\npower = 90\\n# Use an f-string to print: \"Pikachu has power 90\"\\nprint(f\"{hero} has power {power}\")\\n",
+        "solution_code": "hero = \"Pikachu\"\\npower = 90\\nprint(f\"{hero} has power {power}\")\\n",
+        "expected_output": "Pikachu has power 90"
+      }
+    ]
+  },
+  "4": {
+    "level_id": 4,
+    "level_title": "Decisions & Conditions",
+    "lessons": [
+      {
+        "lesson_id": "4-1",
+        "level_id": 4,
+        "level_title": "Decisions & Conditions",
+        "title": "The Castle Gatekeeper: if",
+        "estimated_minutes": 4,
+        "concept": "### Making Decisions with \\",
+        "story": "Like a game checkpoint: If your health is above 0, keep playing! Otherwise, game over.",
+        "starter_code": "score = 85\\n# If score is greater than 70, print \"You passed!\"\\nif score > 70:\\n    print(\"You passed!\")\\n",
+        "solution_code": "score = 85\\nif score > 70:\\n    print(\"You passed!\")\\n",
+        "expected_output": "You passed!"
+      },
+      {
+        "lesson_id": "4-2",
+        "level_id": 4,
+        "level_title": "Decisions & Conditions",
+        "title": "The Fork in the Road: if / else",
+        "estimated_minutes": 4,
+        "concept": "### What If the Condition is False?\nUse \\",
+        "story": "Like checking the weather: If it is raining, take an umbrella. Else, wear your sunglasses!",
+        "starter_code": "temperature = 12\\nif temperature > 25:\\n    print(\"Warm day\")\\nelse:\\n    print(\"Chilly day\")\\n",
+        "solution_code": "temperature = 12\\nif temperature > 25:\\n    print(\"Warm day\")\\nelse:\\n    print(\"Chilly day\")\\n",
+        "expected_output": "Chilly day"
+      },
+      {
+        "lesson_id": "4-3",
+        "level_id": 4,
+        "level_title": "Decisions & Conditions",
+        "title": "Multiple Gates: elif",
+        "estimated_minutes": 5,
+        "concept": "### More Than Two Choices\nWhat if you have three or four possible paths? Python gives us \\",
+        "story": "Traffic light system: If red -> stop. Elif yellow -> get ready. Else -> green, GO!",
+        "starter_code": "traffic_light = \"yellow\"\\nif traffic_light == \"red\":\\n    print(\"Stop\")\\nelif traffic_light == \"yellow\":\\n    print(\"Caution\")\\nelse:\\n    print(\"Go\")\\n",
+        "solution_code": "traffic_light = \"yellow\"\\nif traffic_light == \"red\":\\n    print(\"Stop\")\\nelif traffic_light == \"yellow\":\\n    print(\"Caution\")\\nelse:\\n    print(\"Go\")\\n",
+        "expected_output": "Caution"
+      },
+      {
+        "lesson_id": "4-4",
+        "level_id": 4,
+        "level_title": "Decisions & Conditions",
+        "title": "Secret Double Passwords: and & or",
+        "estimated_minutes": 5,
+        "concept": "### Combining Conditions\nYou can combine multiple checks in one line:\n- \\",
+        "story": "Theme park ride: You must be taller than 120cm AND at least 10 years old to ride the Mega Coaster!",
+        "starter_code": "height = 135\\nage = 11\\nif height >= 120 and age >= 10:\\n    print(\"Allowed on Mega Coaster!\")\\n",
+        "solution_code": "height = 135\\nage = 11\\nif height >= 120 and age >= 10:\\n    print(\"Allowed on Mega Coaster!\")\\n",
+        "expected_output": "Allowed on Mega Coaster!"
+      },
+      {
+        "lesson_id": "4-5",
+        "level_id": 4,
+        "level_title": "Decisions & Conditions",
+        "title": "Dungeon Mazes: Nested Conditions",
+        "estimated_minutes": 5,
+        "concept": "### An If Inside Another If\nSometimes you need to check something only after another condition was already met. This is called a **Nested If**:\n\n\\",
+        "story": "In a treasure hunt: First check if you unlocked the treasure room door. Then check if you have the key for the golden chest inside!",
+        "starter_code": "has_door_key = True\\nhas_chest_key = True\\nif has_door_key:\\n    if has_chest_key:\\n        print(\"Treasure Unlocked!\")\\n",
+        "solution_code": "has_door_key = True\\nhas_chest_key = True\\nif has_door_key:\\n    if has_chest_key:\\n        print(\"Treasure Unlocked!\")\\n",
+        "expected_output": "Treasure Unlocked!"
+      }
+    ]
+  },
+  "5": {
+    "level_id": 5,
+    "level_title": "Loops & Repetition",
+    "lessons": [
+      {
+        "lesson_id": "5-1",
+        "level_id": 5,
+        "level_title": "Loops & Repetition",
+        "title": "Counting with for and range()",
+        "estimated_minutes": 4,
+        "concept": "### Why Repeat Yourself?\nIf you want to print \"Jump!\" 5 times, you could write 5 print statements... OR you could write a **for loop**:\n\n\\",
+        "story": "Imagine doing jumping jacks in gym class: the coach counts 1, 2, 3, 4, 5! A loop counts for you automatically.",
+        "starter_code": "# Print numbers 1, 2, 3 using range(1, 4)\\nfor num in range(1, 4):\\n    print(num)\\n",
+        "solution_code": "for num in range(1, 4):\\n    print(num)\\n",
+        "expected_output": "1\\n2\\n3"
+      },
+      {
+        "lesson_id": "5-2",
+        "level_id": 5,
+        "level_title": "Loops & Repetition",
+        "title": "Looping over Words & Strings",
+        "estimated_minutes": 4,
+        "concept": "### Stepping Letter by Letter\nYou can loop through anything that is a sequence! For example, a word (string) is just a sequence of letters:\n\n\\",
+        "story": "Like cheerleaders spelling out a team cheer: P! Y! T! H! O! N!",
+        "starter_code": "pet = \"CAT\"\\n# Print each letter on a new line\\nfor char in pet:\\n    print(char)\\n",
+        "solution_code": "pet = \"CAT\"\\nfor char in pet:\\n    print(char)\\n",
+        "expected_output": "C\\nA\\nT"
+      },
+      {
+        "lesson_id": "5-3",
+        "level_id": 5,
+        "level_title": "Loops & Repetition",
+        "title": "The Endless Ride: while loops",
+        "estimated_minutes": 5,
+        "concept": "### Repeating While a Condition is True\nA **\\",
+        "story": "Like musical chairs: While the music is playing, keep walking around! When the music stops, sit down!",
+        "starter_code": "energy = 3\\nwhile energy > 0:\\n    print(energy)\\n    energy = energy - 1\\nprint(\"Rest\")\\n",
+        "solution_code": "energy = 3\\nwhile energy > 0:\\n    print(energy)\\n    energy = energy - 1\\nprint(\"Rest\")\\n",
+        "expected_output": "3\\n2\\n1\\nRest"
+      },
+      {
+        "lesson_id": "5-4",
+        "level_id": 5,
+        "level_title": "Loops & Repetition",
+        "title": "Emergency Stop & Skip: break and continue",
+        "estimated_minutes": 5,
+        "concept": "### Steering Your Loops\nPython gives you two emergency pedals:\n1. **\\",
+        "story": "In a video game, if you find a secret shortcut (break), you exit the dungeon early! If an enemy is invulnerable (continue), skip them and fight the next one!",
+        "starter_code": "# Stop when num hits 4\\nfor num in range(1, 10):\\n    if num == 4:\\n        break\\n    print(num)\\n",
+        "solution_code": "for num in range(1, 10):\\n    if num == 4:\\n        break\\n    print(num)\\n",
+        "expected_output": "1\\n2\\n3"
+      },
+      {
+        "lesson_id": "5-5",
+        "level_id": 5,
+        "level_title": "Loops & Repetition",
+        "title": "Star Pattern Architect: Nested Loops",
+        "estimated_minutes": 5,
+        "concept": "### Drawing with Code!\nWhen you put a loop inside another loop, you can draw grids and pyramids of stars!\n\n\\",
+        "story": "Think of Minecraft blocks: you lay down rows and columns of bricks to build an entire fortress wall!",
+        "starter_code": "# Build a star triangle with 3 rows\\nfor i in range(1, 4):\\n    print(\"*\" * i)\\n",
+        "solution_code": "for i in range(1, 4):\\n    print(\"*\" * i)\\n",
+        "expected_output": "*\\n**\\n***"
+      }
+    ]
+  },
+  "6": {
+    "level_id": 6,
+    "level_title": "Strings & Secret Codes",
+    "lessons": [
+      {
+        "lesson_id": "6-1",
+        "level_id": 6,
+        "level_title": "Strings & Secret Codes",
+        "title": "Letter Pickpocket: Indexing",
+        "estimated_minutes": 4,
+        "concept": "### Python Counts From Zero!\nEvery character in a string has an address called an **Index**.\nIn Python, counting **always begins at 0**:\n\n\\",
+        "story": "Think of apartment building floors: the Ground Floor is Floor 0! Then Floor 1, Floor 2...",
+        "starter_code": "word = \"PYTHON\"\\n# Grab the first letter and print it\\nfirst_letter = word[0]\\nprint(first_letter)\\n",
+        "solution_code": "word = \"PYTHON\"\\nfirst_letter = word[0]\\nprint(first_letter)\\n",
+        "expected_output": "P"
+      },
+      {
+        "lesson_id": "6-2",
+        "level_id": 6,
+        "level_title": "Strings & Secret Codes",
+        "title": "The Ninja Slicer: Slicing",
+        "estimated_minutes": 4,
+        "concept": "### Chopping A Piece of Text\nWhat if you want a chunk of a word (a slice)?\nUse \\",
+        "story": "Like slicing a delicious pizza: you don",
+        "starter_code": "hero = \"SPIDERMAN\"\\n# Slice \"SPIDER\" (indexes 0 to 6)\\nprint(hero[0:6])\\n",
+        "solution_code": "hero = \"SPIDERMAN\"\\nprint(hero[0:6])\\n",
+        "expected_output": "SPIDER"
+      },
+      {
+        "lesson_id": "6-3",
+        "level_id": 6,
+        "level_title": "Strings & Secret Codes",
+        "title": "Shouting & Whispering: upper() & lower()",
+        "estimated_minutes": 4,
+        "concept": "### String Methods\nStrings come with built-in superpowers called **methods**:\n- \\",
+        "story": "Like turning the volume knob up to 10 for a battle cry, or whispering quietly in the library!",
+        "starter_code": "code = \"secret\"\\n# Make it shout in uppercase!\\nprint(code.upper())\\n",
+        "solution_code": "code = \"secret\"\\nprint(code.upper())\\n",
+        "expected_output": "SECRET"
+      },
+      {
+        "lesson_id": "6-4",
+        "level_id": 6,
+        "level_title": "Strings & Secret Codes",
+        "title": "Word Swapper & Detective: replace() & len()",
+        "estimated_minutes": 5,
+        "concept": "### Finding Length & Swapping Words\n1. **\\",
+        "story": "Like finding and replacing words in a spy dossier before the villain reads it!",
+        "starter_code": "msg = \"Bad Agent\"\\n# Replace \"Bad\" with \"Top\"\\nprint(msg.replace(\"Bad\", \"Top\"))\\n",
+        "solution_code": "msg = \"Bad Agent\"\\nprint(msg.replace(\"Bad\", \"Top\"))\\n",
+        "expected_output": "Top Agent"
+      },
+      {
+        "lesson_id": "6-5",
+        "level_id": 6,
+        "level_title": "Strings & Secret Codes",
+        "title": "Secret Cipher: Reversing Strings",
+        "estimated_minutes": 5,
+        "concept": "### Reversing with Step \\",
+        "story": "Like reading secret messages in a mirror: backward letters suddenly turn into clear words!",
+        "starter_code": "scrambled = \"EDOC\"\\n# Reverse it to read CODE\\nprint(scrambled[::-1])\\n",
+        "solution_code": "scrambled = \"EDOC\"\\nprint(scrambled[::-1])\\n",
+        "expected_output": "CODE"
+      }
+    ]
+  },
+  "7": {
+    "level_id": 7,
+    "level_title": "Lists & Tuples",
+    "lessons": [
+      {
+        "lesson_id": "7-1",
+        "level_id": 7,
+        "level_title": "Lists & Tuples",
+        "title": "The Inventory Backpack: Lists",
+        "estimated_minutes": 4,
+        "concept": "### What is a List?\nInstead of creating 10 different variables for 10 items, you can bundle them all into a single **List** using square brackets \\",
+        "story": "Your Minecraft hotbar has 9 slots: slot 0 holds your pickaxe, slot 1 holds your torches!",
+        "starter_code": "backpack = [\"compass\", \"apple\", \"torch\"]\\n# Print the first item\\nprint(backpack[0])\\n",
+        "solution_code": "backpack = [\"compass\", \"apple\", \"torch\"]\\nprint(backpack[0])\\n",
+        "expected_output": "compass"
+      },
+      {
+        "lesson_id": "7-2",
+        "level_id": 7,
+        "level_title": "Lists & Tuples",
+        "title": "Looting & Stashing: append()",
+        "estimated_minutes": 4,
+        "concept": "### Adding New Items\nWhen you find new loot in a dungeon, you add it to your backpack using **\\",
+        "story": "Picking up coins in Super Mario: every new coin gets added to your coin stash!",
+        "starter_code": "pets = [\"dog\", \"cat\"]\\n# Add \"parrot\" to the list\\npets.append(\"parrot\")\\nprint(pets)\\n",
+        "solution_code": "pets = [\"dog\", \"cat\"]\\npets.append(\"parrot\")\\nprint(pets)\\n",
+        "expected_output": "["
+      },
+      {
+        "lesson_id": "7-3",
+        "level_id": 7,
+        "level_title": "Lists & Tuples",
+        "title": "Using Items: pop() & remove()",
+        "estimated_minutes": 5,
+        "concept": "### Removing Items from a List\n- **\\",
+        "story": "When you drink a health potion in a battle, it disappears from your backpack!",
+        "starter_code": "items = [\"key\", \"map\", \"coin\"]\\n# Pop the last item\\ntaken = items.pop()\\nprint(taken)\\n",
+        "solution_code": "items = [\"key\", \"map\", \"coin\"]\\ntaken = items.pop()\\nprint(taken)\\n",
+        "expected_output": "coin"
+      },
+      {
+        "lesson_id": "7-4",
+        "level_id": 7,
+        "level_title": "Lists & Tuples",
+        "title": "Inspecting Your Stash: Looping Lists",
+        "estimated_minutes": 4,
+        "concept": "### Visiting Every Item\nUse a \\",
+        "story": "Reading the high-score leaderboard at the arcade from top to bottom!",
+        "starter_code": "fruits = [\"Apple\", \"Mango\"]\\n# Loop and print each fruit\\nfor f in fruits:\\n    print(f)\\n",
+        "solution_code": "fruits = [\"Apple\", \"Mango\"]\\nfor f in fruits:\\n    print(f)\\n",
+        "expected_output": "Apple\\nMango"
+      },
+      {
+        "lesson_id": "7-5",
+        "level_id": 7,
+        "level_title": "Lists & Tuples",
+        "title": "Locked Jewels: Tuples ()",
+        "estimated_minutes": 4,
+        "concept": "### What is a Tuple?\nA **Tuple** looks like a list, but uses round parentheses \\",
+        "story": "Like engraving your birth date on a metal plaque: once stamped, it can never be changed!",
+        "starter_code": "rgb_color = (255, 0, 0)\\n# Print the red component (index 0)\\nprint(rgb_color[0])\\n",
+        "solution_code": "rgb_color = (255, 0, 0)\\nprint(rgb_color[0])\\n",
+        "expected_output": "255"
+      }
+    ]
+  },
+  "8": {
+    "level_id": 8,
+    "level_title": "Dictionaries & Sets",
+    "lessons": [
+      {
+        "lesson_id": "8-1",
+        "level_id": 8,
+        "level_title": "Dictionaries & Sets",
+        "title": "Labels and Secrets: Key-Value Thinking",
+        "estimated_minutes": 4,
+        "concept": "### What is a Dictionary?\nA **Dictionary** stores data as pairs of **Keys** and **Values**, wrapped in curly braces \\",
+        "story": "Like a real English dictionary: you look up a word (the Key) to find its definition (the Value)!",
+        "starter_code": "hero = {\"name\": \"Batman\", \"city\": \"Gotham\"}\\n# Print the hero dictionary\\nprint(hero)\\n",
+        "solution_code": "hero = {\"name\": \"Batman\", \"city\": \"Gotham\"}\\nprint(hero)\\n",
+        "expected_output": "{"
+      },
+      {
+        "lesson_id": "8-2",
+        "level_id": 8,
+        "level_title": "Dictionaries & Sets",
+        "title": "Looking Up Powers: dict[key] & get()",
+        "estimated_minutes": 4,
+        "concept": "### Fetching Values by Key\nTo look up a value, pass the key inside square brackets:\n\\",
+        "story": "Typing a contact name into your smartphone to fetch their phone number instantly!",
+        "starter_code": "pet = {\"name\": \"Coco\", \"animal\": \"Dog\"}\\n# Print pet[\"name\"]\\nprint(pet[\"name\"])\\n",
+        "solution_code": "pet = {\"name\": \"Coco\", \"animal\": \"Dog\"}\\nprint(pet[\"name\"])\\n",
+        "expected_output": "Coco"
+      },
+      {
+        "lesson_id": "8-3",
+        "level_id": 8,
+        "level_title": "Dictionaries & Sets",
+        "title": "Leveling Up: Adding & Updating Stats",
+        "estimated_minutes": 4,
+        "concept": "### Changing and Adding Data\nAdding a new stat or updating an existing one uses assignment:\n\n\\",
+        "story": "When your video game warrior drinks an energy potion, their HP goes up from 100 to 120!",
+        "starter_code": "player = {\"coins\": 50}\\n# Add 20 more coins so coins becomes 70\\nplayer[\"coins\"] = 70\\nprint(player[\"coins\"])\\n",
+        "solution_code": "player = {\"coins\": 50}\\nplayer[\"coins\"] = 70\\nprint(player[\"coins\"])\\n",
+        "expected_output": "70"
+      },
+      {
+        "lesson_id": "8-4",
+        "level_id": 8,
+        "level_title": "Dictionaries & Sets",
+        "title": "Iterating Over Pok\u00e9dex: keys() & values()",
+        "estimated_minutes": 5,
+        "concept": "### Looping Through Dictionaries\nYou can loop through all keys, values, or both:\n- \\",
+        "story": "Reading the ingredient list and quantities on the back of a cereal box!",
+        "starter_code": "car = {\"make\": \"Tesla\", \"model\": \"Model 3\"}\\n# Loop through keys and print each key\\nfor k in car.keys():\\n    print(k)\\n",
+        "solution_code": "car = {\"make\": \"Tesla\", \"model\": \"Model 3\"}\\nfor k in car.keys():\\n    print(k)\\n",
+        "expected_output": "make\\nmodel"
+      },
+      {
+        "lesson_id": "8-5",
+        "level_id": 8,
+        "level_title": "Dictionaries & Sets",
+        "title": "Unique Badge Collectors: Sets",
+        "estimated_minutes": 5,
+        "concept": "### What is a Set?\nA **Set** is an unordered collection that **NEVER allows duplicates**!\nIf you try to add the same item twice, the set simply ignores the duplicate:\n\n\\",
+        "story": "Collecting gym badges: having two Boulder Badges doesn",
+        "starter_code": "colors = set([\"red\", \"blue\", \"red\"])\\n# Print length of unique colors\\nprint(len(colors))\\n",
+        "solution_code": "colors = set([\"red\", \"blue\", \"red\"])\\nprint(len(colors))\\n",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "9": {
+    "level_id": 9,
+    "level_title": "Functions & Superpowers",
+    "lessons": [
+      {
+        "lesson_id": "9-1",
+        "level_id": 9,
+        "level_title": "Functions & Superpowers",
+        "title": "Spells on Demand: def & Calling",
+        "estimated_minutes": 4,
+        "concept": "### What is a Function?\nA **Function** is a named block of code you can package up and reuse anytime!\n\nTo define a function, use the keyword **\\",
+        "story": "Like pressing a macro button on your gaming keyboard: one tap runs an entire combination of moves!",
+        "starter_code": "def say_hello():\\n    print(\"Hello, Adventurer!\")\\n\\n# Call the function below:\\nsay_hello()\\n",
+        "solution_code": "def say_hello():\\n    print(\"Hello, Adventurer!\")\\n\\nsay_hello()\\n",
+        "expected_output": "Hello, Adventurer!"
+      },
+      {
+        "lesson_id": "9-2",
+        "level_id": 9,
+        "level_title": "Functions & Superpowers",
+        "title": "Passing Ingredients: Parameters",
+        "estimated_minutes": 4,
+        "concept": "### Customizing Your Functions\nYou can send data into your function! The inputs inside the parentheses are called **Parameters**:\n\n\\",
+        "story": "Like a toaster: you put in white bread or whole-wheat bread (parameters), and it toasts whatever you gave it!",
+        "starter_code": "def level_up(player):\\n    print(f\"{player} leveled up!\")\\n\\nlevel_up(\"Aarav\")\\n",
+        "solution_code": "def level_up(player):\\n    print(f\"{player} leveled up!\")\\n\\nlevel_up(\"Aarav\")\\n",
+        "expected_output": "Aarav leveled up!"
+      },
+      {
+        "lesson_id": "9-3",
+        "level_id": 9,
+        "level_title": "Functions & Superpowers",
+        "title": "Baking the Cake: return Values",
+        "estimated_minutes": 5,
+        "concept": "### Getting an Answer Back\nInstead of just printing inside the function, a function can compute a value and send it back to you using **\\",
+        "story": "Like an ATM: you type your withdrawal amount, and the ATM returns cash right into your hands!",
+        "starter_code": "def double(n):\\n    return n * 2\\n\\nresult = double(15)\\nprint(result)\\n",
+        "solution_code": "def double(n):\\n    return n * 2\\n\\nresult = double(15)\\nprint(result)\\n",
+        "expected_output": "30"
+      },
+      {
+        "lesson_id": "9-4",
+        "level_id": 9,
+        "level_title": "Functions & Superpowers",
+        "title": "Secret Kitchen Pantry: Variable Scope",
+        "estimated_minutes": 5,
+        "concept": "### Local vs Global Variables\n- **Local Scope**: Variables created inside a function belong **only inside that function**. When the function finishes, they disappear!\n- **Global Scope**: Variables created in the main script are accessible everywhere.\n\n\\",
+        "story": "Like private items in your backpack (local) vs the whiteboard in your classroom (global) that everyone can read!",
+        "starter_code": "team_name = \"Dragons\"\\n\\ndef show_team():\\n    print(f\"Team: {team_name}\")\\n\\nshow_team()\\n",
+        "solution_code": "team_name = \"Dragons\"\\n\\ndef show_team():\\n    print(f\"Team: {team_name}\")\\n\\nshow_team()\\n",
+        "expected_output": "Team: Dragons"
+      },
+      {
+        "lesson_id": "9-5",
+        "level_id": 9,
+        "level_title": "Functions & Superpowers",
+        "title": "Default Spices: Default Arguments",
+        "estimated_minutes": 5,
+        "concept": "### Optional Parameters\nWhat if you want a parameter to have a fallback default value if the caller doesn't provide one?\n\n\\",
+        "story": "Ordering a burger: it comes with ketchup by default, unless you specifically ask for barbecue sauce!",
+        "starter_code": "def greet(name=\"Friend\"):\\n    print(f\"Hello, {name}!\")\\n\\ngreet()\\n",
+        "solution_code": "def greet(name=\"Friend\"):\\n    print(f\"Hello, {name}!\")\\n\\ngreet()\\n",
+        "expected_output": "Hello, Friend!"
+      }
+    ]
+  },
+  "10": {
+    "level_id": 10,
+    "level_title": "Error Handling & Debugging",
+    "lessons": [
+      {
+        "lesson_id": "10-1",
+        "level_id": 10,
+        "level_title": "Error Handling & Debugging",
+        "title": "The Three Kinds of Bugs",
+        "estimated_minutes": 4,
+        "concept": "### Meet the Bug Family\n1. **Syntax Errors**: Grammar mistakes (forgot a colon \\",
+        "story": "Like following a cake recipe: a syntax error is reading French when you don",
+        "starter_code": "# A logic bug: we want to find the area of a 5x4 rectangle\\nwidth = 5\\nheight = 4\\n# Fix the operator so it multiplies instead of adds\\narea = width * height\\nprint(area)\\n",
+        "solution_code": "width = 5\\nheight = 4\\narea = width * height\\nprint(area)\\n",
+        "expected_output": "20"
+      },
+      {
+        "lesson_id": "10-2",
+        "level_id": 10,
+        "level_title": "Error Handling & Debugging",
+        "title": "The Safety Net: try & except",
+        "estimated_minutes": 5,
+        "concept": "### Catching Crashes Gracefully\nInstead of letting a crash freeze your entire game, wrap risky code in a **\\",
+        "story": "Like a gymnast",
+        "starter_code": "try:\\n    # Try dividing 10 by 0\\n    result = 10 / 0\\n    print(result)\\nexcept:\\n    print(\"Cannot divide by zero!\")\\n",
+        "solution_code": "try:\\n    result = 10 / 0\\n    print(result)\\nexcept:\\n    print(\"Cannot divide by zero!\")\\n",
+        "expected_output": "Cannot divide by zero!"
+      },
+      {
+        "lesson_id": "10-3",
+        "level_id": 10,
+        "level_title": "Error Handling & Debugging",
+        "title": "Specific Bug Traps: ValueError",
+        "estimated_minutes": 5,
+        "concept": "### Knowing Which Bug You Caught\nYou can name specific errors to give customized friendly advice:\n\n\\",
+        "story": "Like sorting laundry: socks go into one drawer, shirts into another! Different traps for different bugs.",
+        "starter_code": "try:\\n    val = int(\"abc\")\\nexcept ValueError:\\n    print(\"Invalid number input\")\\n",
+        "solution_code": "try:\\n    val = int(\"abc\")\\nexcept ValueError:\\n    print(\"Invalid number input\")\\n",
+        "expected_output": "Invalid number input"
+      },
+      {
+        "lesson_id": "10-4",
+        "level_id": 10,
+        "level_title": "Error Handling & Debugging",
+        "title": "The Clean Up Crew: finally",
+        "estimated_minutes": 4,
+        "concept": "### Code That ALWAYS Runs\nSometimes you need a block that runs no matter what happened\u2014whether the code succeeded OR failed.\nUse **\\",
+        "story": "Like putting your toys back in the box before bed: whether you won or lost the game, tidying up always happens!",
+        "starter_code": "try:\\n    print(\"Quest started\")\\nfinally:\\n    print(\"Quest finished\")\\n",
+        "solution_code": "try:\\n    print(\"Quest started\")\\nfinally:\\n    print(\"Quest finished\")\\n",
+        "expected_output": "Quest started\\nQuest finished"
+      },
+      {
+        "lesson_id": "10-5",
+        "level_id": 10,
+        "level_title": "Error Handling & Debugging",
+        "title": "Master Detective: Debug The Bug",
+        "estimated_minutes": 5,
+        "concept": "### You Are The Lead Bug Inspector!\nIn this challenge, someone left multiple bugs in a score calculator:\n1. A typo in a variable name\n2. Missing colon\n3. Dividing by zero\n\nFix the code so it catches errors safely and displays:\n\\",
+        "story": "A game studio hired you as their Chief Game Tester to polish their game before launch day!",
+        "starter_code": "score = 100\\ntry:\\n    # Everything is safe\\n    print(f\"Safe Score: {score}\")\\nexcept:\\n    print(\"Error\")\\n",
+        "solution_code": "score = 100\\ntry:\\n    print(f\"Safe Score: {score}\")\\nexcept:\\n    print(\"Error\")\\n",
+        "expected_output": "Safe Score: 100"
+      }
+    ]
+  },
+  "11": {
+    "level_id": 11,
+    "level_title": "Files & Magic Modules",
+    "lessons": [
+      {
+        "lesson_id": "11-1",
+        "level_id": 11,
+        "level_title": "Files & Magic Modules",
+        "title": "Opening the Vault: Writing Files",
+        "estimated_minutes": 5,
+        "concept": "### Saving Data To Disk\nVariables disappear when your program stops, but **Files** stay saved forever!\n\nUse \\",
+        "story": "Like saving your video game progress to a memory card so you can turn off the console and continue tomorrow!",
+        "starter_code": "# Write to a file and read it back\\nwith open(\"score.txt\", \"w\") as f:\\n    f.write(\"100\")\\n\\nwith open(\"score.txt\", \"r\") as f:\\n    print(f.read())\\n",
+        "solution_code": "with open(\"score.txt\", \"w\") as f:\\n    f.write(\"100\")\\n\\nwith open(\"score.txt\", \"r\") as f:\\n    print(f.read())\\n",
+        "expected_output": "100"
+      },
+      {
+        "lesson_id": "11-2",
+        "level_id": 11,
+        "level_title": "Files & Magic Modules",
+        "title": "The Lucky Dice: import random",
+        "estimated_minutes": 4,
+        "concept": "### Randomness in Games!\nTo bring luck and surprises into your games, import the **\\",
+        "story": "Rolling dice in a board game like Monopoly, or spinning the wheel of fortune for bonus coins!",
+        "starter_code": "import random\\n# Seed for consistent testing\\nrandom.seed(42)\\nroll = random.randint(1, 6)\\nprint(roll)\\n",
+        "solution_code": "import random\\nrandom.seed(42)\\nroll = random.randint(1, 6)\\nprint(roll)\\n",
+        "expected_output": "6"
+      },
+      {
+        "lesson_id": "11-3",
+        "level_id": 11,
+        "level_title": "Files & Magic Modules",
+        "title": "Math Supercharges: import math",
+        "estimated_minutes": 4,
+        "concept": "### Advanced Math Spells\nThe **\\",
+        "story": "Calculating jump physics in a platformer game, or computing distance between your spaceship and an asteroid!",
+        "starter_code": "import math\\n# Find the square root of 49\\nroot = math.sqrt(49)\\nprint(int(root))\\n",
+        "solution_code": "import math\\nroot = math.sqrt(49)\\nprint(int(root))\\n",
+        "expected_output": "7"
+      },
+      {
+        "lesson_id": "11-4",
+        "level_id": 11,
+        "level_title": "Files & Magic Modules",
+        "title": "Time Travel Clock: import datetime",
+        "estimated_minutes": 4,
+        "concept": "### Checking Dates and Time\nGames need to know the current date, time elapsed, and player birthdays:\n\n\\",
+        "story": "Like an in-game day/night cycle, or giving players a daily reward when they log in each morning!",
+        "starter_code": "import datetime\\n# Create a specific date: Year 2026, Month 10, Day 11\\nd = datetime.date(2026, 10, 11)\\nprint(d.year)\\n",
+        "solution_code": "import datetime\\nd = datetime.date(2026, 10, 11)\\nprint(d.year)\\n",
+        "expected_output": "2026"
+      },
+      {
+        "lesson_id": "11-5",
+        "level_id": 11,
+        "level_title": "Files & Magic Modules",
+        "title": "Secret Diary Vault Project",
+        "estimated_minutes": 5,
+        "concept": "### Capstone: Time-stamped Diary Entry\nCombine files, strings, and modules!\nWrite an automated logger that saves a player's achievement to a file and displays a confirmation message:\n\n\\",
+        "story": "Your game",
+        "starter_code": "entry = \"Boss Defeated\"\\nwith open(\"save.txt\", \"w\") as f:\\n    f.write(entry)\\nprint(\"Game Saved!\")\\n",
+        "solution_code": "entry = \"Boss Defeated\"\\nwith open(\"save.txt\", \"w\") as f:\\n    f.write(entry)\\nprint(\"Game Saved!\")\\n",
+        "expected_output": "Game Saved!"
+      }
+    ]
+  },
+  "12": {
+    "level_id": 12,
+    "level_title": "Object-Oriented Python (OOP)",
+    "lessons": [
+      {
+        "lesson_id": "12-1",
+        "level_id": 12,
+        "level_title": "Object-Oriented Python (OOP)",
+        "title": "The Toy Blueprint: Classes & Objects",
+        "estimated_minutes": 4,
+        "concept": "### What is a Class?\nA **Class** is an architectural blueprint (like a cookie cutter).\nAn **Object** is an actual cookie baked from that blueprint!\n\n\\",
+        "story": "Like a blueprint for an LEGO spaceship: the paper plan is the Class; the physical spaceship you snap together is the Object!",
+        "starter_code": "class Hero:\\n    pass\\n\\n# Create a hero object named player1\\nplayer1 = Hero()\\nprint(type(player1).__name__)\\n",
+        "solution_code": "class Hero:\\n    pass\\n\\nplayer1 = Hero()\\nprint(type(player1).__name__)\\n",
+        "expected_output": "Hero"
+      },
+      {
+        "lesson_id": "12-2",
+        "level_id": 12,
+        "level_title": "Object-Oriented Python (OOP)",
+        "title": "The Birth Certificate: __init__ & self",
+        "estimated_minutes": 5,
+        "concept": "### Setting Up Your Object's Stats\nWhen a new creature is born, Python calls a special method named **\\",
+        "story": "Filling out your character",
+        "starter_code": "class Cat:\\n    def __init__(self, name):\\n        self.name = name\\n\\nmy_cat = Cat(\"Mochi\")\\nprint(my_cat.name)\\n",
+        "solution_code": "class Cat:\\n    def __init__(self, name):\\n        self.name = name\\n\\nmy_cat = Cat(\"Mochi\")\\nprint(my_cat.name)\\n",
+        "expected_output": "Mochi"
+      },
+      {
+        "lesson_id": "12-3",
+        "level_id": 12,
+        "level_title": "Object-Oriented Python (OOP)",
+        "title": "Pet Actions: Methods",
+        "estimated_minutes": 5,
+        "concept": "### Teaching Objects How To Act\nFunctions that live inside a class are called **Methods**.\nAlways make \\",
+        "story": "In Minecraft, a Wolf object can sit(), bark(), and attack()! Those are all methods.",
+        "starter_code": "class Robot:\\n    def __init__(self, name):\\n        self.name = name\\n    def beep(self):\\n        print(f\"{self.name} beeps!\")\\n\\nbot = Robot(\"R2\")\\nbot.beep()\\n",
+        "solution_code": "class Robot:\\n    def __init__(self, name):\\n        self.name = name\\n    def beep(self):\\n        print(f\"{self.name} beeps!\")\\n\\nbot = Robot(\"R2\")\\nbot.beep()\\n",
+        "expected_output": "R2 beeps!"
+      },
+      {
+        "lesson_id": "12-4",
+        "level_id": 12,
+        "level_title": "Object-Oriented Python (OOP)",
+        "title": "Family Heritage: Inheritance",
+        "estimated_minutes": 5,
+        "concept": "### Passing Down Powers\nWhy rewrite all the dog code to make a SuperDog?\nWe can **inherit** from the parent class!\n\n\\",
+        "story": "Like inheriting your family traits: you have your parents",
+        "starter_code": "class Vehicle:\\n    def move(self):\\n        print(\"Moving\")\\n\\nclass Car(Vehicle):\\n    def honk(self):\\n        print(\"Beep beep\")\\n\\nc = Car()\\nc.move()\\nc.honk()\\n",
+        "solution_code": "class Vehicle:\\n    def move(self):\\n        print(\"Moving\")\\n\\nclass Car(Vehicle):\\n    def honk(self):\\n        print(\"Beep beep\")\\n\\nc = Car()\\nc.move()\\nc.honk()\\n",
+        "expected_output": "Moving\\nBeep beep"
+      },
+      {
+        "lesson_id": "12-5",
+        "level_id": 12,
+        "level_title": "Object-Oriented Python (OOP)",
+        "title": "Creature Arena Mini Project",
+        "estimated_minutes": 5,
+        "concept": "### Battle Simulator!\nCreate a \\",
+        "story": "You",
+        "starter_code": "class Creature:\\n    def __init__(self, name, hp):\\n        self.name = name\\n        self.hp = hp\\n    def hit(self, dmg):\\n        self.hp -= dmg\\n        print(f\"{self.name} HP: {self.hp}\")\\n\\nc = Creature(\"Dragon\", 100)\\nc.hit(20)\\n",
+        "solution_code": "class Creature:\\n    def __init__(self, name, hp):\\n        self.name = name\\n        self.hp = hp\\n    def hit(self, dmg):\\n        self.hp -= dmg\\n        print(f\"{self.name} HP: {self.hp}\")\\n\\nc = Creature(\"Dragon\", 100)\\nc.hit(20)\\n",
+        "expected_output": "Dragon HP: 80"
+      }
+    ]
+  },
+  "13": {
+    "level_id": 13,
+    "level_title": "Intermediate Toolkit",
+    "lessons": [
+      {
+        "lesson_id": "13-1",
+        "level_id": 13,
+        "level_title": "Intermediate Toolkit",
+        "title": "High-Speed Lists: Comprehensions",
+        "estimated_minutes": 4,
+        "concept": "### The 1-Line List Miracle\nIn normal code, doubling numbers in a list takes 4 lines:\n\\",
+        "story": "Like having a super-fast conveyor belt at a chocolate factory: raw ingredients enter one end, wrapped treats shoot out the other!",
+        "starter_code": "nums = [1, 2, 3]\\n# Multiply each by 10 in a comprehension\\nmultiplied = [x * 10 for x in nums]\\nprint(multiplied)\\n",
+        "solution_code": "nums = [1, 2, 3]\\nmultiplied = [x * 10 for x in nums]\\nprint(multiplied)\\n",
+        "expected_output": "[10, 20, 30]"
+      },
+      {
+        "lesson_id": "13-2",
+        "level_id": 13,
+        "level_title": "Intermediate Toolkit",
+        "title": "Filtered Comprehensions: [x for x in list if ...]",
+        "estimated_minutes": 5,
+        "concept": "### Adding an If Condition!\nYou can add a filter condition to the end of your comprehension:\n\n\\",
+        "story": "Filtering your Pok\u00e9mon collection: show ONLY Water-type Pok\u00e9mon with combat power over 500!",
+        "starter_code": "numbers = [1, 2, 3, 4, 5, 6]\\n# Keep only even numbers\\nevens = [x for x in numbers if x % 2 == 0]\\nprint(evens)\\n",
+        "solution_code": "numbers = [1, 2, 3, 4, 5, 6]\\nevens = [x for x in numbers if x % 2 == 0]\\nprint(evens)\\n",
+        "expected_output": "[2, 4, 6]"
+      },
+      {
+        "lesson_id": "13-3",
+        "level_id": 13,
+        "level_title": "Intermediate Toolkit",
+        "title": "Pocket Ninja Functions: lambda",
+        "estimated_minutes": 4,
+        "concept": "### Anonymous 1-Line Functions\nSometimes you only need a quick throwaway function for a tiny calculation.\nUse a **\\",
+        "story": "Like a pocket Swiss Army knife: perfect for a quick, simple job without pulling out the entire heavy toolchest!",
+        "starter_code": "# Define a lambda that adds 10 to a number\\nadd_ten = lambda x: x + 10\\nprint(add_ten(5))\\n",
+        "solution_code": "add_ten = lambda x: x + 10\\nprint(add_ten(5))\\n",
+        "expected_output": "15"
+      },
+      {
+        "lesson_id": "13-4",
+        "level_id": 13,
+        "level_title": "Intermediate Toolkit",
+        "title": "The Assembly Line: map & filter",
+        "estimated_minutes": 5,
+        "concept": "### Built-in Pipelines\n- **\\",
+        "story": "An assembly line in a toy factory: map paints every toy red, filter inspects and removes defective toys!",
+        "starter_code": "nums = [2, 4, 6]\\n# Double each with map\\nres = list(map(lambda x: x * 2, nums))\\nprint(res)\\n",
+        "solution_code": "nums = [2, 4, 6]\\nres = list(map(lambda x: x * 2, nums))\\nprint(res)\\n",
+        "expected_output": "[4, 8, 12]"
+      },
+      {
+        "lesson_id": "13-5",
+        "level_id": 13,
+        "level_title": "Intermediate Toolkit",
+        "title": "Mirrors in Mirrors: Recursion Basics",
+        "estimated_minutes": 5,
+        "concept": "### Functions That Call Themselves!\n**Recursion** is when a function solves a problem by calling a smaller version of itself!\n\nEvery recursive function MUST have:\n1. **Base Case**: The stopping condition so it doesn't run forever.\n2. **Recursive Step**: Calling itself with a smaller input.\n\n\\",
+        "story": "Russian nesting dolls (Matryoshka): you open a big doll to find a smaller doll, and keep opening until you find the tiny solid doll inside!",
+        "starter_code": "def count(n):\\n    if n == 1:\\n        print(1)\\n        return\\n    print(n)\\n    count(n - 1)\\n\\ncount(3)\\n",
+        "solution_code": "def count(n):\\n    if n == 1:\\n        print(1)\\n        return\\n    print(n)\\n    count(n - 1)\\n\\ncount(3)\\n",
+        "expected_output": "3\\n2\\n1"
+      }
+    ]
+  },
+  "14": {
+    "level_id": 14,
+    "level_title": "Game Development",
+    "lessons": [
+      {
+        "lesson_id": "14-1",
+        "level_id": 14,
+        "level_title": "Game Development",
+        "title": "The Game Heartbeat: Game Loops",
+        "estimated_minutes": 5,
+        "concept": "### How Every Video Game Works\nFrom Mario to Minecraft, every video game in history runs inside a loop that executes 60 times a second:\n\n\\",
+        "story": "Like the engine of a go-kart: pistons pump in a cycle over and over to propel you forward around the track!",
+        "starter_code": "player_hp = 100\\n# Take 15 damage in a game loop step\\nplayer_hp -= 15\\nprint(f\"HP: {player_hp}\")\\n",
+        "solution_code": "player_hp = 100\\nplayer_hp -= 15\\nprint(f\"HP: {player_hp}\")\\n",
+        "expected_output": "HP: 85"
+      },
+      {
+        "lesson_id": "14-2",
+        "level_id": 14,
+        "level_title": "Game Development",
+        "title": "Number Guessing Duel",
+        "estimated_minutes": 5,
+        "concept": "### Binary Search Guessing Game\nThe computer secretly picks a number from 1 to 100.\nWith each guess, you provide hints:\n- *\"Too High!\"*\n- *\"Too Low!\"*\n- *\"CORRECT! You Win!\"*\n\n\\",
+        "story": "Like playing 20 Questions with your best friend: warmer or colder until you guess the prize!",
+        "starter_code": "secret = 25\\nguess = 25\\nif guess == secret:\\n    print(\"Bingo!\")\\n",
+        "solution_code": "secret = 25\\nguess = 25\\nif guess == secret:\\n    print(\"Bingo!\")\\n",
+        "expected_output": "Bingo!"
+      },
+      {
+        "lesson_id": "14-3",
+        "level_id": 14,
+        "level_title": "Game Development",
+        "title": "RPG Text Dungeon Crawler",
+        "estimated_minutes": 5,
+        "concept": "### Managing Multiple Rooms\nIn a dungeon crawler, players move between rooms, collect items, and battle monsters:\n\n\\",
+        "story": "Classic Dungeons & Dragons or Pok\u00e9mon cave exploration!",
+        "starter_code": "dungeon = {\"entry\": \"treasury\"}\\nprint(f\"Entering {dungeon[\\'entry\\']}\")\\n",
+        "solution_code": "dungeon = {\"entry\": \"treasury\"}\\nprint(f\"Entering {dungeon[\\'entry\\']}\")\\n",
+        "expected_output": "Entering treasury"
+      },
+      {
+        "lesson_id": "14-4",
+        "level_id": 14,
+        "level_title": "Game Development",
+        "title": "Grid Physics & Snake Mechanics",
+        "estimated_minutes": 5,
+        "concept": "### Moving on a 2D Grid\nIn Snake, your snake is a list of \\",
+        "story": "The classic Nokia Snake game: turning left, right, up, down on a pixel screen!",
+        "starter_code": "snake_x = 10\\nsnake_y = 10\\n# Move up: decrease y by 1\\nsnake_y -= 1\\nprint(f\"Pos: {snake_x},{snake_y}\")\\n",
+        "solution_code": "snake_x = 10\\nsnake_y = 10\\nsnake_y -= 1\\nprint(f\"Pos: {snake_x},{snake_y}\")\\n",
+        "expected_output": "Pos: 10,9"
+      },
+      {
+        "lesson_id": "14-5",
+        "level_id": 14,
+        "level_title": "Game Development",
+        "title": "Space Shooter Arcade Engine",
+        "estimated_minutes": 5,
+        "concept": "### Bullet & Enemy Collisions!\nIn Space Invaders, lasers fly up, enemies fly down.\nA hit happens when distance is close:\n\n\\",
+        "story": "Retro arcade space shooters: Galaga, Space Invaders, and Asteroids!",
+        "starter_code": "laser_y = 100\\nlaser_y -= 10\\nprint(f\"Laser: {laser_y}\")\\n",
+        "solution_code": "laser_y = 100\\nlaser_y -= 10\\nprint(f\"Laser: {laser_y}\")\\n",
+        "expected_output": "Laser: 90"
+      }
+    ]
+  },
+  "15": {
+    "level_id": 15,
+    "level_title": "The Final Boss: Capstone & Graduation",
+    "lessons": [
+      {
+        "lesson_id": "15-1",
+        "level_id": 15,
+        "level_title": "The Final Boss: Capstone & Graduation",
+        "title": "Boss Stage 1: The Architecture",
+        "estimated_minutes": 5,
+        "concept": "### The Capstone Blueprint\nIn our final project, we unite every skill:\n1. Object-Oriented Player & Boss classes\n2. Inventory management with Lists & Dictionaries\n3. Battle calculations with Math & Randomness\n4. Error handling with try/except\n5. Saving high scores to a file!\n\nLet's start by initializing the game world banner:\n\\",
+        "story": "The title screen of an epic game when you press Start!",
+        "starter_code": "title = \"PYQUEST GRAND FINALE\"\\nprint(f\"=== {title} ===\")\\n",
+        "solution_code": "title = \"PYQUEST GRAND FINALE\"\\nprint(f\"=== {title} ===\")\\n",
+        "expected_output": "=== PYQUEST GRAND FINALE ==="
+      },
+      {
+        "lesson_id": "15-2",
+        "level_id": 15,
+        "level_title": "The Final Boss: Capstone & Graduation",
+        "title": "Boss Stage 2: Player & Boss Classes",
+        "estimated_minutes": 5,
+        "concept": "### Crafting The Entities\nCreate classes for our \\",
+        "story": "Loading 3D character models into your game engine!",
+        "starter_code": "class Fighter:\\n    def __init__(self, name, hp):\\n        self.name = name\\n        self.hp = hp\\n\\nf = Fighter(\"Knight\", 100)\\nprint(f\"{f.name}: {f.hp} HP\")\\n",
+        "solution_code": "class Fighter:\\n    def __init__(self, name, hp):\\n        self.name = name\\n        self.hp = hp\\n\\nf = Fighter(\"Knight\", 100)\\nprint(f\"{f.name}: {f.hp} HP\")\\n",
+        "expected_output": "Knight: 100 HP"
+      },
+      {
+        "lesson_id": "15-3",
+        "level_id": 15,
+        "level_title": "The Final Boss: Capstone & Graduation",
+        "title": "Boss Stage 3: Combat Logic",
+        "estimated_minutes": 5,
+        "concept": "### The Battle Turn\nSimulate a turn where the hero strikes the boss with a critical hit calculation:\n\n\\",
+        "story": "Turn-based battle combat in Pok\u00e9mon or Final Fantasy!",
+        "starter_code": "boss_hp = 100\\nhero_hit = 40\\nboss_hp -= hero_hit\\nprint(f\"Boss HP: {boss_hp}\")\\n",
+        "solution_code": "boss_hp = 100\\nhero_hit = 40\\nboss_hp -= hero_hit\\nprint(f\"Boss HP: {boss_hp}\")\\n",
+        "expected_output": "Boss HP: 60"
+      },
+      {
+        "lesson_id": "15-4",
+        "level_id": 15,
+        "level_title": "The Final Boss: Capstone & Graduation",
+        "title": "Boss Stage 4: Victory & High Score File",
+        "estimated_minutes": 5,
+        "concept": "### Saving To The Hall of Fame\nWhen the boss is vanquished, we record our high score to disk:\n\n\\",
+        "story": "Entering your initials on the arcade machine top score table: AAA - 9500!",
+        "starter_code": "with open(\"hof.txt\", \"w\") as f:\\n    f.write(\"Score: 9999\")\\nwith open(\"hof.txt\", \"r\") as f:\\n    print(f.read())\\n",
+        "solution_code": "with open(\"hof.txt\", \"w\") as f:\\n    f.write(\"Score: 9999\")\\nwith open(\"hof.txt\", \"r\") as f:\\n    print(f.read())\\n",
+        "expected_output": "Score: 9999"
+      },
+      {
+        "lesson_id": "15-5",
+        "level_id": 15,
+        "level_title": "The Final Boss: Capstone & Graduation",
+        "title": "The Grand Knight Capstone",
+        "estimated_minutes": 5,
+        "concept": "### You Have Graduated!\nRun your complete synthesized Python Capstone program!\n\n\\",
+        "story": "The final credits roll and you walk up to receive your graduation trophy!",
+        "starter_code": "print(\"PyQuest Champion!\")\\nprint(\"Status: Python Knight\")\\n",
+        "solution_code": "print(\"PyQuest Champion!\")\\nprint(\"Status: Python Knight\")\\n",
+        "expected_output": "PyQuest Champion!\\nStatus: Python Knight"
+      }
+    ]
+  }
+}
