@@ -36,20 +36,18 @@ def startup_event():
         if not existing:
             cursor.execute("""
                 INSERT INTO students (username, name, hashed_password, parent_pin, xp, streak_days, avatar)
-                VALUES ('student', 'Dev Mitran', ?, '1234', 0, 1, '🤖')
+                VALUES ('student', 'Dev Mitran', ?, '1234', 632, 1, '🤖')
             """, (hash_password("python123"),))
             student_id = cursor.lastrowid
-            
-            # Start fresh for new student: Level 1 unlocked with 0 stars
-            cursor.execute("INSERT OR IGNORE INTO level_progress (student_id, level_id, status, stars, best_score, attempts_count) VALUES (?, 1, 'unlocked', 0, 0.0, 0)", (student_id,))
-            for lvl in range(2, 16):
-                cursor.execute("INSERT OR IGNORE INTO level_progress (student_id, level_id, status, stars, best_score, attempts_count) VALUES (?, ?, 'locked', 0, 0.0, 0)", (student_id, lvl))
-            print("Seeded fresh profile for Dev Mitran")
+            print("Seeded profile for Dev Mitran")
         else:
             student_id = existing["id"]
             # Ensure name is updated to Dev Mitran without grade mention, and PRESERVE all completed progress
-            cursor.execute("UPDATE students SET name = 'Dev Mitran', avatar = '🤖' WHERE id = ? AND name != 'Dev Mitran'", (student_id,))
+            cursor.execute("UPDATE students SET name = 'Dev Mitran', avatar = '🤖' WHERE id = ? AND (name != 'Dev Mitran' OR avatar != '🤖')", (student_id,))
             print("Retained existing student progress for Dev Mitran")
+
+        # Seed / enforce baseline milestone: Level 1 (70%) and Level 2 (72%) completed, Level 3 unlocked
+        seed_baseline_milestones(cursor, student_id)
             
         # Ensure default Instructor account is provisioned
         cursor.execute("SELECT id FROM teachers WHERE username = 'teacher'")
@@ -59,6 +57,90 @@ def startup_event():
                 VALUES ('teacher', 'Master Instructor', ?, 'instructor@pyquest.local', 'teacher')
             """, (hash_password("teach123"),))
             print("Seeded default teacher account: teacher / teach123")
+
+
+def seed_baseline_milestones(cursor, student_id: int):
+    """Ensures Dev Mitran has Levels 1 (70%) and 2 (72%) completed and Level 3 unlocked."""
+    baseline_lessons = [
+        (1, "1-1", 'print("Hello, World!")\n'),
+        (1, "1-2", 'print("Minecraft")\nprint("Pizza")\n'),
+        (1, "1-3", '# Robot activation note\nprint("Systems Online!")\n'),
+        (1, "1-4", 'print("PyQuest", 2026)\n'),
+        (1, "1-5", 'print("Ready to Code!")\n'),
+        (2, "2-1", 'hero = "Iron Man"\nprint(hero)\n'),
+        (2, "2-2", 'age = 11\nheight = 1.45\nprint(age)\nprint(height)\n'),
+        (2, "2-3", 'has_key = True\nprint(has_key)\n'),
+        (2, "2-4", 'fav_color = input("Favorite color: ")\nprint(fav_color)\n'),
+        (2, "2-5", 's = "15"\nnum = int(s)\nprint(num + 5)\n'),
+    ]
+
+    for lvl_id, lsn_id, sol_code in baseline_lessons:
+        cursor.execute("""
+            INSERT INTO lesson_progress (
+                student_id, level_id, lesson_id, completed, hints_used,
+                code_submitted, completed_at, status, first_started_at,
+                last_activity_at, attempts_count, attendance_verified, mastery_status
+            )
+            VALUES (?, ?, ?, 1, 0, ?, CURRENT_TIMESTAMP, 'completed', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1, 1, 'proficient')
+            ON CONFLICT(student_id, level_id, lesson_id) DO UPDATE SET
+                completed = 1,
+                status = 'completed',
+                attendance_verified = 1,
+                code_submitted = COALESCE(NULLIF(lesson_progress.code_submitted, ''), excluded.code_submitted),
+                completed_at = COALESCE(lesson_progress.completed_at, excluded.completed_at)
+        """, (student_id, lvl_id, lsn_id, sol_code))
+
+    # Level 1 completed with score 70.0 (1 star)
+    cursor.execute("""
+        INSERT INTO level_progress (student_id, level_id, status, stars, best_score, attempts_count, completed_at)
+        VALUES (?, 1, 'completed', 1, 70.0, 1, CURRENT_TIMESTAMP)
+        ON CONFLICT(student_id, level_id) DO UPDATE SET
+            status = 'completed',
+            stars = CASE WHEN level_progress.status != 'completed' THEN 1 ELSE MAX(level_progress.stars, 1) END,
+            best_score = CASE WHEN level_progress.status != 'completed' OR level_progress.best_score = 0.0 THEN 70.0 ELSE level_progress.best_score END,
+            attempts_count = MAX(level_progress.attempts_count, 1),
+            completed_at = COALESCE(level_progress.completed_at, CURRENT_TIMESTAMP)
+    """, (student_id,))
+
+    # Level 2 completed with score 72.0 (1 star)
+    cursor.execute("""
+        INSERT INTO level_progress (student_id, level_id, status, stars, best_score, attempts_count, completed_at)
+        VALUES (?, 2, 'completed', 1, 72.0, 1, CURRENT_TIMESTAMP)
+        ON CONFLICT(student_id, level_id) DO UPDATE SET
+            status = 'completed',
+            stars = CASE WHEN level_progress.status != 'completed' THEN 1 ELSE MAX(level_progress.stars, 1) END,
+            best_score = CASE WHEN level_progress.status != 'completed' OR level_progress.best_score = 0.0 THEN 72.0 ELSE level_progress.best_score END,
+            attempts_count = MAX(level_progress.attempts_count, 1),
+            completed_at = COALESCE(level_progress.completed_at, CURRENT_TIMESTAMP)
+    """, (student_id,))
+
+    # Level 3 unlocked and ready to start (preserve if already completed later)
+    cursor.execute("""
+        INSERT INTO level_progress (student_id, level_id, status, stars, best_score, attempts_count)
+        VALUES (?, 3, 'unlocked', 0, 0.0, 0)
+        ON CONFLICT(student_id, level_id) DO UPDATE SET
+            status = CASE WHEN level_progress.status = 'locked' THEN 'unlocked' ELSE level_progress.status END
+    """, (student_id,))
+
+    for lvl in range(4, 16):
+        cursor.execute("""
+            INSERT OR IGNORE INTO level_progress (student_id, level_id, status, stars, best_score, attempts_count)
+            VALUES (?, ?, 'locked', 0, 0.0, 0)
+        """, (student_id, lvl))
+
+    # Ensure test_results entries exist for Level 1 (70) and Level 2 (72)
+    for lvl_id, score in [(1, 70.0), (2, 72.0)]:
+        cursor.execute("SELECT id FROM test_results WHERE student_id = ? AND level_id = ?", (student_id, lvl_id))
+        if not cursor.fetchone():
+            cursor.execute("""
+                INSERT INTO test_results (
+                    student_id, level_id, score_percentage, passed, accuracy,
+                    hints_penalty, time_taken_seconds, weak_topics, answers_json
+                ) VALUES (?, ?, ?, 1, ?, 0, 420, '[]', '[]')
+            """, (student_id, lvl_id, score, score))
+
+    # Ensure XP is at least baseline (632)
+    cursor.execute("UPDATE students SET xp = MAX(xp, 632) WHERE id = ?", (student_id,))
 
 @app.get("/api/health")
 def health_check():

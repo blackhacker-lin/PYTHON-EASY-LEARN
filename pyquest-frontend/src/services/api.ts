@@ -133,6 +133,24 @@ export const api = {
       }),
     }),
 
+  autosaveLesson: (
+    levelId: number,
+    lessonId: string,
+    codeSubmitted: string,
+    hintsUsed = 0,
+    timeSpentDelta = 0
+  ) =>
+    request("/progress/lesson/autosave", {
+      method: "POST",
+      body: JSON.stringify({
+        level_id: levelId,
+        lesson_id: lessonId,
+        code_submitted: codeSubmitted,
+        hints_used: hintsUsed,
+        time_spent_delta: timeSpentDelta,
+      }),
+    }),
+
   updateLessonProgress: (
     levelId: number,
     lessonId: string,
@@ -232,3 +250,92 @@ export const api = {
   claimCertificate: (stage: string) =>
     request(`/certificates/claim/${stage}`, { method: "POST" }),
 };
+
+// ==================== Offline-Resilient Task Sync Queue ====================
+const PENDING_SYNC_KEY = "pyquest_pending_sync_v1";
+
+interface PendingSyncItem {
+  id: string;
+  kind: "autosave_lesson" | "complete_lesson" | "submit_test";
+  payload: any;
+  createdAt: number;
+}
+
+export function queuePendingSync(
+  kind: PendingSyncItem["kind"],
+  payload: any
+) {
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_KEY);
+    const items: PendingSyncItem[] = raw ? JSON.parse(raw) : [];
+    // Deduplicate autosave/complete items for the same lessonId so queue stays compact
+    const filtered =
+      kind === "autosave_lesson"
+        ? items.filter(
+            (it) =>
+              !(
+                it.kind === "autosave_lesson" &&
+                it.payload.lessonId === payload.lessonId
+              )
+          )
+        : items;
+
+    filtered.push({
+      id: `${kind}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      kind,
+      payload,
+      createdAt: Date.now(),
+    });
+    localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(filtered.slice(-50)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function flushPendingSync(): Promise<number> {
+  if (!getToken()) return 0;
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_KEY);
+    const items: PendingSyncItem[] = raw ? JSON.parse(raw) : [];
+    if (items.length === 0) return 0;
+
+    const remaining: PendingSyncItem[] = [];
+    let syncedCount = 0;
+
+    for (const item of items) {
+      try {
+        if (item.kind === "autosave_lesson") {
+          await api.autosaveLesson(
+            item.payload.levelId,
+            item.payload.lessonId,
+            item.payload.codeSubmitted,
+            item.payload.hintsUsed,
+            item.payload.timeSpentDelta
+          );
+        } else if (item.kind === "complete_lesson") {
+          await api.updateLessonProgress(
+            item.payload.levelId,
+            item.payload.lessonId,
+            item.payload.hintsUsed,
+            item.payload.codeSubmitted
+          );
+        } else if (item.kind === "submit_test") {
+          await api.submitTest(
+            item.payload.levelId,
+            item.payload.timeSeconds,
+            item.payload.hintsUsed,
+            item.payload.answers
+          );
+        }
+        syncedCount++;
+      } catch {
+        remaining.push(item);
+      }
+    }
+
+    localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(remaining));
+    return syncedCount;
+  } catch {
+    return 0;
+  }
+}

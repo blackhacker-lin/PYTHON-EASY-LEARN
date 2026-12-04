@@ -62,17 +62,49 @@ class TestTeacherApiAndFlow(unittest.TestCase):
             self.assertIn("teaching_script", m_data)
             self.assertIn("coding_assessment", m_data)
 
-            # 8. Student lesson tracking
-            start_res = client.post("/api/progress/lesson/start", json={"level_id": 1, "lesson_id": "1-1"}, headers={"Authorization": f"Bearer {student_token}"})
-            self.assertEqual(start_res.status_code, 200)
+            # 8. Verify Dev Mitran baseline progress (Levels 1 & 2 completed at 70 & 72, Level 3 unlocked)
+            dev_hist = client.get(f"/api/teacher/students/{student1['id']}/history", headers=headers).json()
+            self.assertEqual(dev_hist["level_progress"]["1"]["status"], "completed")
+            self.assertEqual(dev_hist["level_progress"]["1"]["best_score"], 70.0)
+            self.assertEqual(dev_hist["level_progress"]["2"]["status"], "completed")
+            self.assertEqual(dev_hist["level_progress"]["2"]["best_score"], 72.0)
+            self.assertEqual(dev_hist["level_progress"]["3"]["status"], "unlocked")
 
-            interact_res = client.post("/api/progress/lesson/interact", json={"level_id": 1, "lesson_id": "1-1", "activity_type": "code_run", "details": "print('test')"}, headers={"Authorization": f"Bearer {student_token}"})
-            self.assertEqual(interact_res.status_code, 200)
+            # 9. Test live student lesson tracking & autosave on an isolated test student
+            import uuid
+            from app.database import get_db
+            temp_username = f"test_tracker_{uuid.uuid4().hex[:8]}"
+            reg_res = client.post("/api/auth/register", json={
+                "username": temp_username,
+                "name": "Temp Tester",
+                "password": "pass123"
+            })
+            self.assertEqual(reg_res.status_code, 200)
+            temp_token = reg_res.json()["access_token"]
+            temp_id = reg_res.json()["student"]["id"]
 
-            # 9. Verify teacher view reflected update
-            hist_after = client.get(f"/api/teacher/students/{student1['id']}/history", headers=headers).json()
-            lsn_after = [l for l in hist_after["lessons_history"] if l["lesson_id"] == "1-1"][0]
-            self.assertEqual(lsn_after["status"], "participated")
+            try:
+                start_res = client.post("/api/progress/lesson/start", json={"level_id": 1, "lesson_id": "1-1"}, headers={"Authorization": f"Bearer {temp_token}"})
+                self.assertEqual(start_res.status_code, 200)
+
+                interact_res = client.post("/api/progress/lesson/interact", json={"level_id": 1, "lesson_id": "1-1", "activity_type": "code_run", "details": "print('test')"}, headers={"Authorization": f"Bearer {temp_token}"})
+                self.assertEqual(interact_res.status_code, 200)
+
+                autosave_res = client.post("/api/progress/lesson/autosave", json={"level_id": 1, "lesson_id": "1-1", "code_submitted": "print('saved draft')", "hints_used": 1, "time_spent_delta": 15}, headers={"Authorization": f"Bearer {temp_token}"})
+                self.assertEqual(autosave_res.status_code, 200)
+
+                # Verify teacher view reflected autosave & participation update
+                hist_after = client.get(f"/api/teacher/students/{temp_id}/history", headers=headers).json()
+                lsn_after = [l for l in hist_after["lessons_history"] if l["lesson_id"] == "1-1"][0]
+                self.assertEqual(lsn_after["status"], "participated")
+                self.assertEqual(lsn_after["code_submitted"], "print('saved draft')")
+            finally:
+                with get_db() as conn:
+                    c = conn.cursor()
+                    c.execute("DELETE FROM lesson_activity_logs WHERE student_id = ?", (temp_id,))
+                    c.execute("DELETE FROM lesson_progress WHERE student_id = ?", (temp_id,))
+                    c.execute("DELETE FROM level_progress WHERE student_id = ?", (temp_id,))
+                    c.execute("DELETE FROM students WHERE id = ?", (temp_id,))
 
 if __name__ == "__main__":
     unittest.main()

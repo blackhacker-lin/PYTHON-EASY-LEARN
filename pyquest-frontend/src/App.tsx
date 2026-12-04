@@ -9,7 +9,7 @@ import { SyllabusModal } from "./components/layout/SyllabusModal";
 import { LoginPage } from "./components/auth/LoginPage";
 import { TeacherPortalView } from "./components/teacher/TeacherPortalView";
 import { getAllLevels, getLevelById, getRandomQuestionsForTest } from "./content";
-import { api, setToken, clearToken } from "./services/api";
+import { api, setToken, clearToken, queuePendingSync, flushPendingSync } from "./services/api";
 import { Question } from "./content/types";
 import { ArrowRight } from "lucide-react";
 
@@ -67,18 +67,35 @@ export function App() {
       return { 1: { status: "unlocked", stars: 0, best_score: 0 } };
     }
   });
+  const [savedLessonDrafts, setSavedLessonDrafts] = useState<
+    Record<string, { code_submitted?: string; hints_used?: number }>
+  >({});
 
   const allLevels = getAllLevels();
 
-  // Load backend progress on mount if authenticated
+  // Load backend progress on mount / auth / reconnect
   useEffect(() => {
     if (isAuthenticated) {
       fetchInitialProgress();
     }
   }, [isAuthenticated]);
 
+  useEffect(() => {
+    const handleOnline = async () => {
+      if (isAuthenticated) {
+        const synced = await flushPendingSync();
+        if (synced > 0) {
+          fetchInitialProgress();
+        }
+      }
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, [isAuthenticated]);
+
   const fetchInitialProgress = async () => {
     try {
+      await flushPendingSync();
       const progressData = await api.getProgress();
       if (progressData?.student) {
         const cleanName = progressData.student.name?.replace(/\s*\(Grade\s*\d+\)/i, "") || "Dev Mitran";
@@ -96,28 +113,34 @@ export function App() {
 
       if (progressData?.completed_lessons) {
         const ids = progressData.completed_lessons.map((cl: any) => cl.lesson_id);
-        // Union with local to ensure zero loss
-        setCompletedLessonIds((prev) => {
-          const merged = Array.from(new Set([...prev, ...ids]));
-          localStorage.setItem("pyquest_completed_lessons", JSON.stringify(merged));
-          return merged;
+        setCompletedLessonIds(ids);
+        localStorage.setItem("pyquest_completed_lessons", JSON.stringify(ids));
+      }
+
+      if (progressData?.all_lessons) {
+        const drafts: Record<string, { code_submitted?: string; hints_used?: number }> = {};
+        progressData.all_lessons.forEach((lsn: any) => {
+          if (lsn.lesson_id) {
+            drafts[lsn.lesson_id] = {
+              code_submitted: lsn.code_submitted || "",
+              hints_used: lsn.hints_used || 0,
+            };
+          }
         });
+        setSavedLessonDrafts(drafts);
       }
 
       if (progressData?.levels) {
-        setLevelProgressMap((prev) => {
-          const map: Record<number, any> = { ...prev };
-          progressData.levels.forEach((lvl: any) => {
-            const existing = map[lvl.level_id];
-            map[lvl.level_id] = {
-              status: lvl.status === "completed" || existing?.status === "completed" ? "completed" : lvl.status,
-              stars: Math.max(lvl.stars || 0, existing?.stars || 0),
-              best_score: Math.max(lvl.best_score || 0, existing?.best_score || 0),
-            };
-          });
-          localStorage.setItem("pyquest_level_progress", JSON.stringify(map));
-          return map;
+        const map: Record<number, any> = {};
+        progressData.levels.forEach((lvl: any) => {
+          map[lvl.level_id] = {
+            status: lvl.status,
+            stars: lvl.stars || 0,
+            best_score: lvl.best_score || 0,
+          };
         });
+        localStorage.setItem("pyquest_level_progress", JSON.stringify(map));
+        setLevelProgressMap(map);
       }
     } catch {
       console.log("Using cached offline progress state");
@@ -149,6 +172,14 @@ export function App() {
   const handleLogout = () => {
     clearToken();
     localStorage.removeItem("pyquest_role");
+    localStorage.removeItem("pyquest_completed_lessons");
+    localStorage.removeItem("pyquest_level_progress");
+    localStorage.removeItem("pyquest_xp");
+    localStorage.removeItem("pyquest_student_name");
+    setCompletedLessonIds([]);
+    setSavedLessonDrafts({});
+    setLevelProgressMap({ 1: { status: "unlocked", stars: 0, best_score: 0 } });
+    setXp(0);
     setIsTeacherMode(false);
     setIsAuthenticated(false);
   };
@@ -159,8 +190,34 @@ export function App() {
     setCurrentView("lesson");
   };
 
-  const handleStartTest = (levelId: number) => {
+  const handleStartTest = (levelId: number, forceFresh = false) => {
     setActiveLevelId(levelId);
+    const draftKey = `pyquest_test_draft_${levelId}`;
+    if (forceFresh) {
+      localStorage.removeItem(draftKey);
+    } else {
+      try {
+        const raw = localStorage.getItem(draftKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const lvl = getLevelById(levelId);
+          if (lvl && Array.isArray(parsed.questionIds) && parsed.questionIds.length > 0 && !parsed.isSubmitted) {
+            const qMap = new Map(lvl.questionBank.map((q) => [q.id, q]));
+            const restored = parsed.questionIds
+              .map((id: string) => qMap.get(id))
+              .filter(Boolean) as Question[];
+            if (restored.length === parsed.questionIds.length) {
+              setTestQuestions(restored);
+              setCurrentView("test");
+              return;
+            }
+          }
+        }
+      } catch {
+        // Ignore corrupt draft
+      }
+    }
+
     const questions = getRandomQuestionsForTest(levelId, 15);
     setTestQuestions(questions);
     setCurrentView("test");
@@ -171,11 +228,14 @@ export function App() {
     hintsUsed: number,
     codeSubmitted: string
   ) => {
-    setXp((prev) => {
-      const nextXp = prev + 25;
-      localStorage.setItem("pyquest_xp", String(nextXp));
-      return nextXp;
-    });
+    const isAlreadyCompleted = completedLessonIds.includes(lessonId);
+    if (!isAlreadyCompleted) {
+      setXp((prev) => {
+        const nextXp = prev + Math.max(10, 25 - Math.min(hintsUsed * 5, 15));
+        localStorage.setItem("pyquest_xp", String(nextXp));
+        return nextXp;
+      });
+    }
 
     setCompletedLessonIds((prev) => {
       const updated = prev.includes(lessonId) ? prev : [...prev, lessonId];
@@ -183,10 +243,24 @@ export function App() {
       return updated;
     });
 
+    setSavedLessonDrafts((prev) => ({
+      ...prev,
+      [lessonId]: { code_submitted: codeSubmitted, hints_used: hintsUsed },
+    }));
+
     try {
-      await api.updateLessonProgress(activeLevelId, lessonId, hintsUsed, codeSubmitted);
+      const res = await api.updateLessonProgress(activeLevelId, lessonId, hintsUsed, codeSubmitted);
+      if (res?.total_xp !== undefined) {
+        setXp(res.total_xp);
+        localStorage.setItem("pyquest_xp", String(res.total_xp));
+      }
     } catch {
-      // Offline fallback persisted to localStorage
+      queuePendingSync("complete_lesson", {
+        levelId: activeLevelId,
+        lessonId,
+        hintsUsed,
+        codeSubmitted,
+      });
     }
   };
 
@@ -216,7 +290,7 @@ export function App() {
         const next = updated[activeLevelId + 1] || { status: "locked", stars: 0, best_score: 0 };
         updated[activeLevelId + 1] = {
           ...next,
-          status: "unlocked",
+          status: next.status === "completed" ? "completed" : "unlocked",
         };
       }
       localStorage.setItem("pyquest_level_progress", JSON.stringify(updated));
@@ -225,17 +299,26 @@ export function App() {
 
     if (passed) {
       setXp((prev) => {
-        const nextXp = prev + 100 + Math.round(scorePercentage);
+        const nextXp = prev + 100 + Math.round(scorePercentage) + stars * 20;
         localStorage.setItem("pyquest_xp", String(nextXp));
         return nextXp;
       });
     }
 
-    // Post to backend
+    // Post to backend (with offline sync queue fallback)
     try {
-      await api.submitTest(activeLevelId, timeSeconds, hintsUsed, answers);
+      const res = await api.submitTest(activeLevelId, timeSeconds, hintsUsed, answers);
+      if (res?.total_xp !== undefined) {
+        setXp(res.total_xp);
+        localStorage.setItem("pyquest_xp", String(res.total_xp));
+      }
     } catch {
-      // Offline fallback persisted to localStorage
+      queuePendingSync("submit_test", {
+        levelId: activeLevelId,
+        timeSeconds,
+        hintsUsed,
+        answers,
+      });
     }
   };
 
@@ -320,6 +403,13 @@ export function App() {
                 totalLessons={activeLevel.lessons.length}
                 allLessonIdsInLevel={activeLevel.lessons.map((l) => l.id)}
                 completedLessonIds={completedLessonIds}
+                savedDraft={savedLessonDrafts[activeLesson.id]}
+                onDraftSynced={(lessonId, codeSubmitted, hintsUsed) => {
+                  setSavedLessonDrafts((prev) => ({
+                    ...prev,
+                    [lessonId]: { code_submitted: codeSubmitted, hints_used: hintsUsed },
+                  }));
+                }}
                 studentName={studentName}
                 hasPrev={activeLessonIndex > 0}
                 hasNext={activeLessonIndex < activeLevel.lessons.length - 1}
@@ -338,7 +428,7 @@ export function App() {
                 questions={testQuestions}
                 onCompleteTest={handleCompleteTest}
                 onBackToMap={() => setCurrentView("map")}
-                onRetake={() => handleStartTest(activeLevelId)}
+                onRetake={() => handleStartTest(activeLevelId, true)}
               />
             )}
           </>

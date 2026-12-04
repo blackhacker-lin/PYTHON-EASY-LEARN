@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import confetti from "canvas-confetti";
 import {
   BookOpen,
@@ -14,18 +14,19 @@ import {
   Play,
   RotateCcw,
   Trophy,
+  Save,
 } from "lucide-react";
 import { Lesson, RunResult } from "../../content/types";
 import { PythonEditor } from "../editor/PythonEditor";
 import { TerminalOutput } from "../editor/TerminalOutput";
 import { ExecutionVisualizer } from "../visualizer/ExecutionVisualizer";
-import { runPythonCode } from "../../services/pyodideService";
+import { runPythonCode, initPythonRunner } from "../../services/pyodideService";
 import { soundManager } from "../../services/audio";
 import { evaluateChallengeSubmission, EvaluationResult } from "../../services/gradingEngine";
 import { speechService } from "../../services/speechService";
 import { TutorGuidance } from "../../services/tutorGuidance";
 import { OptimusTutorWidget } from "../tutor/OptimusTutorWidget";
-import { api } from "../../services/api";
+import { api, queuePendingSync } from "../../services/api";
 
 interface LessonSplitViewProps {
   lesson: Lesson;
@@ -35,6 +36,8 @@ interface LessonSplitViewProps {
   totalLessons: number;
   allLessonIdsInLevel: string[];
   completedLessonIds: string[];
+  savedDraft?: { code_submitted?: string; hints_used?: number };
+  onDraftSynced?: (lessonId: string, codeSubmitted: string, hintsUsed: number) => void;
   studentName: string;
   onNextLesson: () => void;
   onPrevLesson: () => void;
@@ -53,6 +56,8 @@ export const LessonSplitView: React.FC<LessonSplitViewProps> = ({
   totalLessons,
   allLessonIdsInLevel,
   completedLessonIds,
+  savedDraft,
+  onDraftSynced,
   studentName,
   onNextLesson,
   onPrevLesson,
@@ -62,7 +67,18 @@ export const LessonSplitView: React.FC<LessonSplitViewProps> = ({
   onBackToMap,
   onStartTest,
 }) => {
+  // Extract first code block for "Try It" editable example
+  const extractExampleCode = (targetLesson: Lesson = lesson): string => {
+    const match = targetLesson.conceptExplanation.match(/```python([\s\S]*?)```/);
+    if (match && match[1]?.trim()) {
+      return match[1].trim() + "\n";
+    }
+    return targetLesson.starterCode;
+  };
+
   const [code, setCode] = useState(lesson.starterCode);
+  const [tryItCode, setTryItCode] = useState(() => extractExampleCode(lesson));
+  const [yourTurnCode, setYourTurnCode] = useState(lesson.starterCode);
   const [isRunning, setIsRunning] = useState(false);
   const [runResult, setRunResult] = useState<RunResult | null>(null);
   const [highlightedLine, setHighlightedLine] = useState<number | undefined>();
@@ -84,20 +100,131 @@ export const LessonSplitView: React.FC<LessonSplitViewProps> = ({
   const [selectedPredictOption, setSelectedPredictOption] = useState<number | null>(null);
   const [predictFeedback, setPredictFeedback] = useState<string | null>(null);
 
-  // Reset editor state and announce lesson orientation when switching lessons
+  // Autosave state
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "local">("saved");
+  const lastBackendSyncRef = useRef<number>(Date.now());
+  const isHydratingRef = useRef<boolean>(true);
+  const latestStateRef = useRef({
+    yourTurnCode: lesson.starterCode,
+    hintLevel: 0,
+    levelId,
+    lessonId: lesson.id,
+  });
+
+  // Preload Python WebAssembly runtime when entering Lesson view
   useEffect(() => {
-    setCode(lesson.starterCode);
+    initPythonRunner();
+  }, []);
+
+  const getDraftKey = (lsnId: string) => `pyquest_lesson_draft_${lsnId}`;
+
+  const saveLocalDraft = (
+    lsnId: string,
+    patch: Partial<{
+      yourTurnCode: string;
+      tryItCode: string;
+      activeTab: "learn" | "try_it" | "your_turn";
+      hintLevel: number;
+      revealedSolution: boolean;
+      selectedPredictOption: number | null;
+      predictFeedback: string | null;
+    }>
+  ) => {
+    try {
+      const key = getDraftKey(lsnId);
+      const existingRaw = localStorage.getItem(key);
+      const existing = existingRaw ? JSON.parse(existingRaw) : {};
+      const next = { ...existing, ...patch, updatedAt: Date.now() };
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const syncToBackendNow = async (
+    targetLevelId: number,
+    targetLessonId: string,
+    targetCode: string,
+    targetHints: number
+  ) => {
+    const nowMs = Date.now();
+    const deltaSecs = Math.max(0, Math.round((nowMs - lastBackendSyncRef.current) / 1000));
+    lastBackendSyncRef.current = nowMs;
+    setSaveState("saving");
+    try {
+      await api.autosaveLesson(targetLevelId, targetLessonId, targetCode, targetHints, deltaSecs);
+      onDraftSynced?.(targetLessonId, targetCode, targetHints);
+      setSaveState("saved");
+    } catch {
+      queuePendingSync("autosave_lesson", {
+        levelId: targetLevelId,
+        lessonId: targetLessonId,
+        codeSubmitted: targetCode,
+        hintsUsed: targetHints,
+        timeSpentDelta: deltaSecs,
+      });
+      setSaveState("local");
+    }
+  };
+
+  // Reset/hydrate editor state and announce lesson orientation when switching lessons
+  useEffect(() => {
+    isHydratingRef.current = true;
+    lastBackendSyncRef.current = Date.now();
+
+    let localDraft: any = null;
+    try {
+      const raw = localStorage.getItem(getDraftKey(lesson.id));
+      if (raw) localDraft = JSON.parse(raw);
+    } catch {
+      localDraft = null;
+    }
+
+    const initialYourTurn =
+      (localDraft?.yourTurnCode && localDraft.yourTurnCode.trim() ? localDraft.yourTurnCode : null) ||
+      (savedDraft?.code_submitted && savedDraft.code_submitted.trim() ? savedDraft.code_submitted : null) ||
+      lesson.starterCode;
+
+    const initialTryIt =
+      (localDraft?.tryItCode && localDraft.tryItCode.trim() ? localDraft.tryItCode : null) ||
+      extractExampleCode(lesson);
+
+    const initialTab: "learn" | "try_it" | "your_turn" =
+      localDraft?.activeTab === "try_it" || localDraft?.activeTab === "your_turn"
+        ? localDraft.activeTab
+        : "learn";
+
+    const initialHints = Math.max(localDraft?.hintLevel || 0, savedDraft?.hints_used || 0);
+    const alreadyCompleted = completedLessonIds.includes(lesson.id);
+
+    setYourTurnCode(initialYourTurn);
+    setTryItCode(initialTryIt);
+    setCode(initialTab === "try_it" ? initialTryIt : initialYourTurn);
     setRunResult(null);
     setEvaluationResult(null);
     setHighlightedLine(undefined);
     setShowVisualizer(false);
-    setHintLevel(0);
-    setRevealedSolution(false);
-    setTestStatus("untested");
-    setActiveTab("learn");
+    setHintLevel(initialHints);
+    setRevealedSolution(Boolean(localDraft?.revealedSolution));
+    setTestStatus(alreadyCompleted ? "passed" : "untested");
+    setActiveTab(initialTab);
     setShowLevelCompletePrompt(false);
-    setSelectedPredictOption(null);
-    setPredictFeedback(null);
+    setSelectedPredictOption(
+      typeof localDraft?.selectedPredictOption === "number" ? localDraft.selectedPredictOption : null
+    );
+    setPredictFeedback(localDraft?.predictFeedback || null);
+    setSaveState("saved");
+
+    latestStateRef.current = {
+      yourTurnCode: initialYourTurn,
+      hintLevel: initialHints,
+      levelId,
+      lessonId: lesson.id,
+    };
+
+    const timerId = setTimeout(() => {
+      isHydratingRef.current = false;
+    }, 50);
 
     // Announce lesson orientation patiently
     const introMsg = TutorGuidance.getLessonIntroduction(lesson, lessonIndex, totalLessons, studentName);
@@ -106,34 +233,78 @@ export const LessonSplitView: React.FC<LessonSplitViewProps> = ({
     // Track student attendance and start on backend
     api.startLesson(levelId, lesson.id).catch(() => {});
 
-    // Cancel speech when leaving or switching lessons
+    // Cancel speech and flush any unsaved code when leaving or switching lessons
     return () => {
+      clearTimeout(timerId);
       speechService.stop();
+      const snap = latestStateRef.current;
+      syncToBackendNow(snap.levelId, snap.lessonId, snap.yourTurnCode, snap.hintLevel);
     };
   }, [lesson.id]);
 
-  // Tab change with spoken orientation
+  // Keep latest snapshot updated and autosave debounced to backend
+  useEffect(() => {
+    if (isHydratingRef.current) return;
+
+    latestStateRef.current = {
+      yourTurnCode,
+      hintLevel,
+      levelId,
+      lessonId: lesson.id,
+    };
+
+    saveLocalDraft(lesson.id, {
+      yourTurnCode,
+      tryItCode,
+      activeTab,
+      hintLevel,
+      revealedSolution,
+      selectedPredictOption,
+      predictFeedback,
+    });
+
+    setSaveState("saving");
+    const debounce = setTimeout(() => {
+      syncToBackendNow(levelId, lesson.id, yourTurnCode, hintLevel);
+    }, 1200);
+
+    return () => clearTimeout(debounce);
+  }, [yourTurnCode, tryItCode, activeTab, hintLevel, revealedSolution, selectedPredictOption, predictFeedback, lesson.id, levelId]);
+
+  const handleCodeChange = (newCode: string) => {
+    setCode(newCode);
+    if (activeTab === "try_it") {
+      setTryItCode(newCode);
+    } else {
+      setYourTurnCode(newCode);
+    }
+  };
+
+  // Tab change with spoken orientation and preserved per-tab code
   const handleTabChange = (tab: "learn" | "try_it" | "your_turn") => {
     soundManager.playClick();
     setActiveTab(tab);
+    if (tab === "try_it") {
+      setCode(tryItCode);
+    } else if (tab === "your_turn") {
+      setCode(yourTurnCode);
+    }
     const tabMsg = TutorGuidance.getTabGuidance(tab, lesson);
     speechService.speak(tabMsg);
   };
 
-  // Extract first code block for "Try It" editable example
-  const extractExampleCode = (): string => {
-    const match = lesson.conceptExplanation.match(/```python([\s\S]*?)```/);
-    if (match && match[1]?.trim()) {
-      return match[1].trim() + "\n";
-    }
-    return lesson.starterCode;
-  };
-
   const handleRunCode = async () => {
     setIsRunning(true);
-    const result = await runPythonCode(code);
+    const stdinInputs = (lesson.testCases || [])
+      .map((tc) => tc.input)
+      .filter((inp): inp is string => Boolean(inp));
+    const result = await runPythonCode(code, stdinInputs);
     setRunResult(result);
     setIsRunning(false);
+
+    // Immediately autosave on run
+    const currentMissionCode = activeTab === "try_it" ? yourTurnCode : code;
+    syncToBackendNow(levelId, lesson.id, currentMissionCode, hintLevel);
     api.interactLesson(levelId, lesson.id, "code_run", "Executed code in editor").catch(() => {});
 
     // If student is in Try It mode or Learn mode: DO NOT auto-grade against mission test cases!
@@ -144,7 +315,7 @@ export const LessonSplitView: React.FC<LessonSplitViewProps> = ({
       } else {
         soundManager.playMistake();
       }
-      setTestStatus("untested");
+      setTestStatus(completedLessonIds.includes(lesson.id) ? "passed" : "untested");
       setEvaluationResult(null);
       return;
     }
@@ -193,7 +364,11 @@ export const LessonSplitView: React.FC<LessonSplitViewProps> = ({
         });
         speechService.speak(feedback, { priority: "high" });
       }
-    } else if (!result.success) {
+    } else if (result.success) {
+      setTestStatus("passed");
+      soundManager.playSuccess();
+      onCompleteLesson(lesson.id, hintLevel, code);
+    } else {
       setTestStatus("failed");
       soundManager.playMistake();
       const feedback = TutorGuidance.getSubmissionFeedback(false, {
@@ -218,27 +393,40 @@ export const LessonSplitView: React.FC<LessonSplitViewProps> = ({
   const handleRevealSolution = () => {
     soundManager.playClick();
     setRevealedSolution(true);
+    setActiveTab("your_turn");
+    setYourTurnCode(lesson.solutionCode);
     setCode(lesson.solutionCode);
   };
 
   const handleResetCode = () => {
-    setCode(lesson.starterCode);
+    if (activeTab === "try_it") {
+      const example = extractExampleCode(lesson);
+      setTryItCode(example);
+      setCode(example);
+    } else {
+      setYourTurnCode(lesson.starterCode);
+      setCode(lesson.starterCode);
+    }
     setRunResult(null);
-    setTestStatus("untested");
+    setEvaluationResult(null);
+    setTestStatus(completedLessonIds.includes(lesson.id) ? "passed" : "untested");
     setRevealedSolution(false);
   };
 
   const handleLoadExampleCode = () => {
     soundManager.playClick();
-    const example = extractExampleCode();
+    const example = extractExampleCode(lesson);
+    setTryItCode(example);
     setCode(example);
-    handleTabChange("try_it");
+    setActiveTab("try_it");
+    speechService.speak(TutorGuidance.getTabGuidance("try_it", lesson));
   };
 
   const handleLoadChallengeCode = () => {
     soundManager.playClick();
-    setCode(lesson.starterCode);
-    handleTabChange("your_turn");
+    setCode(yourTurnCode);
+    setActiveTab("your_turn");
+    speechService.speak(TutorGuidance.getTabGuidance("your_turn", lesson));
   };
 
   return (
@@ -264,6 +452,33 @@ export const LessonSplitView: React.FC<LessonSplitViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Autosave Status Pill */}
+          <span
+            title={
+              saveState === "saved"
+                ? "Your progress and code are auto-saved to your account"
+                : saveState === "saving"
+                ? "Auto-saving your task..."
+                : "Saved locally (will auto-sync when online)"
+            }
+            className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+              saveState === "saved"
+                ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
+                : saveState === "saving"
+                ? "bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300"
+                : "bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300"
+            }`}
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>
+              {saveState === "saved"
+                ? "Auto-saved"
+                : saveState === "saving"
+                ? "Saving..."
+                : "Saved offline"}
+            </span>
+          </span>
+
           {/* Compact Optimus Tutor Widget with Captions & Voice Control */}
           <OptimusTutorWidget compact={true} className="hidden lg:flex max-w-sm" />
 
@@ -836,7 +1051,7 @@ export const LessonSplitView: React.FC<LessonSplitViewProps> = ({
           <div className="flex-1 min-h-[280px] overflow-hidden">
             <PythonEditor
               code={code}
-              onChange={setCode}
+              onChange={handleCodeChange}
               onRun={handleRunCode}
               isRunning={isRunning}
               onReset={handleResetCode}

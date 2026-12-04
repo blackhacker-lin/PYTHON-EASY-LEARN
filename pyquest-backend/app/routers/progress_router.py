@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from app.database import get_db
 from app.routers.auth_router import get_current_student
-from app.schemas import LessonProgressUpdate, LessonStartRequest, LessonInteractRequest
+from app.schemas import LessonProgressUpdate, LessonStartRequest, LessonInteractRequest, LessonAutosaveRequest
 from datetime import datetime
 
 router = APIRouter(prefix="/api/progress", tags=["progress"])
@@ -119,6 +119,36 @@ def interact_lesson(data: LessonInteractRequest, current_student: dict = Depends
         """, (student_id, data.level_id, data.lesson_id, data.activity_type, data.details or ""))
         
     return {"success": True, "status": "participated", "timestamp": now}
+
+@router.post("/lesson/autosave")
+def autosave_lesson_progress(data: LessonAutosaveRequest, current_student: dict = Depends(get_current_student)):
+    """Auto-saves a student's live code draft, hints used, and time spent without forcing premature completion."""
+    student_id = current_student["id"]
+    now = datetime.utcnow().isoformat()
+    safe_delta = max(0, min(int(data.time_spent_delta or 0), 3600))
+    safe_hints = max(0, int(data.hints_used or 0))
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO lesson_progress (
+                student_id, level_id, lesson_id, code_submitted, hints_used,
+                status, first_started_at, last_activity_at, time_spent_seconds, completed
+            )
+            VALUES (?, ?, ?, ?, ?, 'participated', ?, ?, ?, 0)
+            ON CONFLICT(student_id, level_id, lesson_id) DO UPDATE SET
+                code_submitted = excluded.code_submitted,
+                hints_used = MAX(lesson_progress.hints_used, excluded.hints_used),
+                last_activity_at = excluded.last_activity_at,
+                first_started_at = COALESCE(lesson_progress.first_started_at, excluded.first_started_at),
+                time_spent_seconds = COALESCE(lesson_progress.time_spent_seconds, 0) + excluded.time_spent_seconds,
+                status = CASE WHEN lesson_progress.completed = 1 THEN 'completed' ELSE 'participated' END
+        """, (
+            student_id, data.level_id, data.lesson_id, data.code_submitted,
+            safe_hints, now, now, safe_delta
+        ))
+
+    return {"success": True, "saved_at": now}
 
 @router.post("/lesson")
 def update_lesson_progress(data: LessonProgressUpdate, current_student: dict = Depends(get_current_student)):

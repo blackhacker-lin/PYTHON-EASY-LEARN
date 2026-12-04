@@ -55,6 +55,13 @@ class LessonInteractRequest(BaseModel):
     activity_type: str # 'code_run', 'hint_viewed', 'predict_answered', 'exercise_attempted'
     details: Optional[str] = ""
 
+class LessonAutosaveRequest(BaseModel):
+    level_id: int
+    lesson_id: str
+    code_submitted: str = ""
+    hints_used: int = 0
+    time_spent_delta: int = 0
+
 class AttendanceUpdateRequest(BaseModel):
     level_id: int
     lesson_id: str

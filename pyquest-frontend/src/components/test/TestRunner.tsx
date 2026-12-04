@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import confetti from "canvas-confetti";
 import {
   Timer,
@@ -12,12 +12,14 @@ import {
   ChevronLeft,
   ArrowRight,
   Compass,
+  Save,
 } from "lucide-react";
-import { Question, TestCase } from "../../content/types";
+import { Question, RunResult } from "../../content/types";
 import { PythonEditor } from "../editor/PythonEditor";
-import { runPythonCode } from "../../services/pyodideService";
+import { TerminalOutput } from "../editor/TerminalOutput";
+import { runPythonCode, initPythonRunner } from "../../services/pyodideService";
 import { soundManager } from "../../services/audio";
-import { evaluateChallengeSubmission } from "../../services/gradingEngine";
+import { evaluateChallengeSubmission, normalizeOutput } from "../../services/gradingEngine";
 import { speechService } from "../../services/speechService";
 
 interface TestRunnerProps {
@@ -44,11 +46,36 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
   onBackToMap,
   onRetake,
 }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [userAnswers, setUserAnswers] = useState<Record<string, any>>({});
-  const [timerSeconds, setTimerSeconds] = useState(0);
-  const [hintsUsed, setHintsUsed] = useState(0);
+  const draftKey = `pyquest_test_draft_${levelId}`;
+
+  const readSavedDraft = () => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const currentIds = questions.map((q) => q.id).join(",");
+      const savedIds = Array.isArray(parsed.questionIds) ? parsed.questionIds.join(",") : "";
+      if (!parsed.isSubmitted && currentIds && currentIds === savedIds) {
+        return parsed;
+      }
+    } catch {
+      // Ignore corrupt draft
+    }
+    return null;
+  };
+
+  const initialDraftRef = useRef<any>(null);
+  if (initialDraftRef.current === null) {
+    initialDraftRef.current = readSavedDraft() || false;
+  }
+  const initialDraft = initialDraftRef.current || null;
+
+  const [currentIndex, setCurrentIndex] = useState<number>(() => initialDraft?.currentIndex || 0);
+  const [userAnswers, setUserAnswers] = useState<Record<string, any>>(() => initialDraft?.userAnswers || {});
+  const [timerSeconds, setTimerSeconds] = useState<number>(() => initialDraft?.timerSeconds || 0);
+  const [hintsUsed, setHintsUsed] = useState<number>(() => initialDraft?.hintsUsed || 0);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isGrading, setIsGrading] = useState(false);
   const [scoreResult, setScoreResult] = useState<{
     scorePercentage: number;
     passed: boolean;
@@ -57,17 +84,46 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
     weakTopics: string[];
   } | null>(null);
 
-  // Active code state for write_code / find_bug questions
+  // Active code & terminal state for write_code / find_bug questions
   const currentQ = questions[currentIndex];
   const [activeCode, setActiveCode] = useState(
-    currentQ?.starterCode || ""
+    () => (currentQ ? (initialDraft?.userAnswers?.[currentQ.id] ?? currentQ.starterCode ?? "") : "")
   );
+  const [isRunningCode, setIsRunningCode] = useState(false);
+  const [editorRunResult, setEditorRunResult] = useState<RunResult | null>(null);
 
   useEffect(() => {
-    if (currentQ?.starterCode) {
-      setActiveCode(userAnswers[currentQ.id] || currentQ.starterCode);
+    initPythonRunner();
+  }, []);
+
+  useEffect(() => {
+    if (!currentQ) return;
+    const savedAnswer = userAnswers[currentQ.id];
+    setActiveCode(savedAnswer !== undefined ? String(savedAnswer) : (currentQ.starterCode || ""));
+    setEditorRunResult(null);
+    setIsRunningCode(false);
+  }, [currentIndex, currentQ?.id]);
+
+  // Auto-save test progress (answers, active question, hints, timer)
+  useEffect(() => {
+    if (isSubmitted || questions.length === 0) return;
+    try {
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          questionIds: questions.map((q) => q.id),
+          userAnswers,
+          currentIndex,
+          hintsUsed,
+          timerSeconds,
+          isSubmitted: false,
+          updatedAt: Date.now(),
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
     }
-  }, [currentIndex, currentQ, userAnswers]);
+  }, [draftKey, questions, userAnswers, currentIndex, hintsUsed, timerSeconds, isSubmitted]);
 
   // Test start orientation announcement & cleanup
   useEffect(() => {
@@ -111,7 +167,9 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
 
   // Grade test submissions
   const handleSubmitTest = async () => {
+    if (isGrading || isSubmitted) return;
     soundManager.playClick();
+    setIsGrading(true);
     let correctCount = 0;
     const gradedAnswers: Array<{
       question_id: string;
@@ -121,96 +179,124 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
     }> = [];
     const weakTopicsMap: Record<string, number> = {};
 
-    for (const q of questions) {
-      const given = userAnswers[q.id];
-      let isCorrect = false;
+    try {
+      for (const q of questions) {
+        const given = userAnswers[q.id];
+        let isCorrect = false;
 
-      if (q.type === "mcq") {
-        isCorrect = Number(given) === Number(q.correctAnswer);
-      } else if (q.type === "fill_blank" || q.type === "predict_output") {
-        const cleanGiven = String(given || "").trim().toLowerCase();
-        const cleanExpected = String(q.correctAnswer).trim().toLowerCase();
-        isCorrect = cleanGiven === cleanExpected;
-      } else if (q.type === "find_bug") {
-        const cleanGiven = String(given || "").replace(/\s+/g, " ").trim();
-        const cleanExpected = String(q.correctAnswer).replace(/\s+/g, " ").trim();
-        isCorrect = cleanGiven === cleanExpected || cleanGiven.includes(cleanExpected);
-      } else if (q.type === "write_code") {
-        // Run code in browser runner
-        if (given) {
-          const runRes = await runPythonCode(given);
-          if (runRes.success && q.testCases && q.testCases.length > 0) {
-            const evalRes = evaluateChallengeSubmission(runRes, q.testCases);
-            isCorrect = evalRes.passed;
-          } else {
-            isCorrect = false;
+        if (q.type === "mcq") {
+          isCorrect = given !== undefined && given !== "" && Number(given) === Number(q.correctAnswer);
+        } else if (q.type === "fill_blank" || q.type === "predict_output") {
+          const cleanGiven = String(given || "").trim().toLowerCase();
+          const cleanExpected = String(q.correctAnswer).trim().toLowerCase();
+          isCorrect = cleanGiven !== "" && cleanGiven === cleanExpected;
+        } else if (q.type === "find_bug") {
+          const cleanGiven = String(given || "").replace(/'/g, '"').replace(/\s+/g, " ").trim();
+          const cleanExpected = String(q.correctAnswer).replace(/'/g, '"').replace(/\s+/g, " ").trim();
+          isCorrect = cleanGiven !== "" && (cleanGiven === cleanExpected || cleanGiven.includes(cleanExpected));
+
+          // Behavioral check fallback: if student fixed the code differently (valid quotes/spacing), verify runtime output matches expected solution
+          if (!isCorrect && given && String(given).trim() !== String(q.starterCode || "").trim()) {
+            const [runGiven, runExpected] = await Promise.all([
+              runPythonCode(String(given)),
+              runPythonCode(String(q.correctAnswer)),
+            ]);
+            if (
+              runGiven.success &&
+              runExpected.success &&
+              normalizeOutput(runGiven.output) === normalizeOutput(runExpected.output)
+            ) {
+              isCorrect = true;
+            }
+          }
+        } else if (q.type === "write_code") {
+          if (given && String(given).trim()) {
+            const inputs = (q.testCases || [])
+              .map((tc) => tc.input)
+              .filter((inp): inp is string => Boolean(inp));
+            const runRes = await runPythonCode(String(given), inputs);
+            if (runRes.success && q.testCases && q.testCases.length > 0) {
+              const evalRes = evaluateChallengeSubmission(runRes, q.testCases);
+              isCorrect = evalRes.passed;
+            } else if (runRes.success && q.correctAnswer) {
+              const expectedRun = await runPythonCode(String(q.correctAnswer), inputs);
+              isCorrect =
+                expectedRun.success &&
+                normalizeOutput(runRes.output) === normalizeOutput(expectedRun.output);
+            } else {
+              isCorrect = false;
+            }
           }
         }
+
+        if (isCorrect) {
+          correctCount++;
+        } else {
+          weakTopicsMap[q.topic] = (weakTopicsMap[q.topic] || 0) + 1;
+        }
+
+        gradedAnswers.push({
+          question_id: q.id,
+          topic: q.topic,
+          given_answer: given !== undefined ? given : "",
+          correct: isCorrect,
+        });
       }
 
-      if (isCorrect) {
-        correctCount++;
+      const accuracy = Math.round((correctCount / questions.length) * 100);
+      const penalty = Math.min(hintsUsed * 1.5, 10);
+      const finalScore = Math.max(0, Math.round(accuracy - penalty));
+      const passed = finalScore >= 70;
+
+      let stars = 0;
+      if (passed) {
+        if (finalScore >= 90) stars = 3;
+        else if (finalScore >= 80) stars = 2;
+        else stars = 1;
+      }
+
+      const sortedWeak = Object.keys(weakTopicsMap).sort(
+        (a, b) => weakTopicsMap[b] - weakTopicsMap[a]
+      );
+
+      localStorage.removeItem(draftKey);
+
+      setScoreResult({
+        scorePercentage: finalScore,
+        passed,
+        accuracy,
+        stars,
+        weakTopics: sortedWeak,
+      });
+
+      setIsSubmitted(true);
+
+      if (passed) {
+        soundManager.playFanfare();
+        confetti({
+          particleCount: 120,
+          spread: 80,
+          origin: { y: 0.5 },
+        });
+        const passSpeech = `Congratulations! You passed the Level ${levelId} Test with a score of ${finalScore}% and earned ${stars} stars! Fantastic effort!`;
+        speechService.speak(passSpeech, { priority: "high" });
       } else {
-        weakTopicsMap[q.topic] = (weakTopicsMap[q.topic] || 0) + 1;
+        soundManager.playMistake();
+        const failSpeech = `You scored ${finalScore}%. That was a great attempt! Review your topics and try again when you are ready.`;
+        speechService.speak(failSpeech, { priority: "high" });
       }
 
-      gradedAnswers.push({
-        question_id: q.id,
-        topic: q.topic,
-        given_answer: given !== undefined ? given : "",
-        correct: isCorrect,
-      });
+      onCompleteTest(
+        finalScore,
+        accuracy,
+        hintsUsed,
+        timerSeconds,
+        sortedWeak,
+        gradedAnswers
+      );
+    } finally {
+      setIsGrading(false);
     }
-
-    const accuracy = Math.round((correctCount / questions.length) * 100);
-    const penalty = Math.min(hintsUsed * 1.5, 10);
-    const finalScore = Math.max(0, Math.round(accuracy - penalty));
-    const passed = finalScore >= 70;
-
-    let stars = 0;
-    if (passed) {
-      if (finalScore >= 90) stars = 3;
-      else if (finalScore >= 80) stars = 2;
-      else stars = 1;
-    }
-
-    const sortedWeak = Object.keys(weakTopicsMap).sort(
-      (a, b) => weakTopicsMap[b] - weakTopicsMap[a]
-    );
-
-    setScoreResult({
-      scorePercentage: finalScore,
-      passed,
-      accuracy,
-      stars,
-      weakTopics: sortedWeak,
-    });
-
-    setIsSubmitted(true);
-
-    if (passed) {
-      soundManager.playFanfare();
-      confetti({
-        particleCount: 120,
-        spread: 80,
-        origin: { y: 0.5 },
-      });
-      const passSpeech = `Congratulations! You passed the Level ${levelId} Test with a score of ${finalScore}% and earned ${stars} stars! Fantastic effort!`;
-      speechService.speak(passSpeech, { priority: "high" });
-    } else {
-      soundManager.playMistake();
-      const failSpeech = `You scored ${finalScore}%. That was a great attempt! Review your topics and try again when you are ready.`;
-      speechService.speak(failSpeech, { priority: "high" });
-    }
-
-    onCompleteTest(
-      finalScore,
-      accuracy,
-      hintsUsed,
-      timerSeconds,
-      sortedWeak,
-      gradedAnswers
-    );
   };
 
   // If Test is completed, show the Results Modal
@@ -341,10 +427,16 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
           </div>
         </div>
 
-        {/* Timer */}
-        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
-          <Timer className="w-4 h-4 text-indigo-500" />
-          <span>{formatTime(timerSeconds)}</span>
+        {/* Timer & Auto-saved indicator */}
+        <div className="flex items-center gap-2">
+          <div className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
+            <Save className="w-3 h-3" />
+            <span>Auto-saved</span>
+          </div>
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
+            <Timer className="w-4 h-4 text-indigo-500" />
+            <span>{formatTime(timerSeconds)}</span>
+          </div>
         </div>
       </div>
 
@@ -441,21 +533,36 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
           </div>
         )}
 
-        {/* 3. Find-the-Bug & Write-the-Code with Editor */}
+        {/* 3. Find-the-Bug & Write-the-Code with Editor + Live Terminal */}
         {(currentQ.type === "find_bug" || currentQ.type === "write_code") && (
           <div className="space-y-3">
             <span className="text-xs font-bold text-slate-500 uppercase block">
-              Code Editor:
+              Code Editor (Click Run Code to test before submitting):
             </span>
             <div className="h-52 rounded-xl overflow-hidden border border-slate-800">
               <PythonEditor
                 code={activeCode}
                 onChange={handleCodeChange}
+                isRunning={isRunningCode}
+                onReset={() => {
+                  const starter = currentQ.starterCode || "";
+                  handleCodeChange(starter);
+                  setEditorRunResult(null);
+                }}
                 onRun={async () => {
                   soundManager.playClick();
-                  await runPythonCode(activeCode);
+                  setIsRunningCode(true);
+                  const inputs = (currentQ.testCases || [])
+                    .map((tc) => tc.input)
+                    .filter((inp): inp is string => Boolean(inp));
+                  const res = await runPythonCode(activeCode, inputs);
+                  setEditorRunResult(res);
+                  setIsRunningCode(false);
                 }}
               />
+            </div>
+            <div className="h-36">
+              <TerminalOutput result={editorRunResult} isRunning={isRunningCode} />
             </div>
           </div>
         )}
@@ -487,9 +594,10 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
           ) : (
             <button
               onClick={handleSubmitTest}
-              className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs cursor-pointer shadow-md transition-all animate-pulse"
+              disabled={isGrading}
+              className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-black text-xs cursor-pointer shadow-md transition-all"
             >
-              <span>Submit Level Test</span>
+              <span>{isGrading ? "Grading Test..." : "Submit Level Test"}</span>
               <Sparkles className="w-4 h-4" />
             </button>
           )}

@@ -1,8 +1,127 @@
 import { RunResult, ExecutionStep } from "../content/types";
 import { translatePythonError } from "./errorTranslator";
 
-// Fallback execution engine that parses and executes simple beginner Python scripts
-// directly in JavaScript when offline or before Pyodide finishes loading.
+/**
+ * Formats JS runtime values in Python print style (e.g., true -> True, false -> False, null -> None).
+ */
+function formatPythonValue(val: any): string {
+  if (val === true) return "True";
+  if (val === false) return "False";
+  if (val === null || val === undefined) return "None";
+  if (Array.isArray(val)) return "[" + val.map((v) => (typeof v === "string" ? `'${v}'` : formatPythonValue(v))).join(", ") + "]";
+  return String(val);
+}
+
+/**
+ * Splits comma-separated arguments in a Python expression respecting quotes and parentheses.
+ */
+function splitTopLevelArgs(expr: string): string[] {
+  const args: string[] = [];
+  let current = "";
+  let inSingle = false;
+  let inDouble = false;
+  let parenDepth = 0;
+  let bracketDepth = 0;
+
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    const prev = i > 0 ? expr[i - 1] : "";
+
+    if (ch === "'" && !inDouble && prev !== "\\") {
+      inSingle = !inSingle;
+    } else if (ch === '"' && !inSingle && prev !== "\\") {
+      inDouble = !inDouble;
+    } else if (!inSingle && !inDouble) {
+      if (ch === "(") parenDepth++;
+      else if (ch === ")" && parenDepth > 0) parenDepth--;
+      else if (ch === "[") bracketDepth++;
+      else if (ch === "]" && bracketDepth > 0) bracketDepth--;
+      else if (ch === "," && parenDepth === 0 && bracketDepth === 0) {
+        args.push(current.trim());
+        current = "";
+        continue;
+      }
+    }
+    current += ch;
+  }
+  if (current.trim() !== "") {
+    args.push(current.trim());
+  }
+  return args;
+}
+
+/**
+ * Evaluates a single Python-like expression in the local fallback simulator.
+ */
+function evalPythonExpr(expr: string, locals: Record<string, any>): any {
+  const trimmed = expr.trim();
+
+  if (trimmed === "True") return true;
+  if (trimmed === "False") return false;
+  if (trimmed === "None") return null;
+
+  // f-string: f"..." or f'...'
+  if ((trimmed.startsWith('f"') && trimmed.endsWith('"')) || (trimmed.startsWith("f'") && trimmed.endsWith("'"))) {
+    const inner = trimmed.slice(2, -1);
+    return inner.replace(/\{([^}]+)\}/g, (_, subExpr) => {
+      return formatPythonValue(evalPythonExpr(subExpr.trim(), locals));
+    });
+  }
+
+  // Regular quoted string
+  if ((trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.indexOf('"', 1) === trimmed.length - 1) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.indexOf("'", 1) === trimmed.length - 1)) {
+    return trimmed.slice(1, -1);
+  }
+
+  // Direct variable lookup
+  if (trimmed in locals) {
+    return locals[trimmed];
+  }
+
+  // Number literal
+  if (trimmed !== "" && !isNaN(Number(trimmed))) {
+    return Number(trimmed);
+  }
+
+  // Convert Python-specific helpers and floor division // cleanly
+  const jsSafeExpr = trimmed
+    .replace(/\bTrue\b/g, "true")
+    .replace(/\bFalse\b/g, "false")
+    .replace(/\bNone\b/g, "null")
+    .replace(/\band\b/g, "&&")
+    .replace(/\bor\b/g, "||")
+    .replace(/\bnot\s+/g, "!")
+    .replace(/([^/"']+)\s*\/\/\s*([^/"']+)/g, "Math.floor(($1)/($2))");
+
+  const helpers = {
+    int: (v: any) => {
+      const n = parseInt(String(v), 10);
+      if (isNaN(n)) throw new Error(`ValueError: invalid literal for int(): ${v}`);
+      return n;
+    },
+    float: (v: any) => {
+      const n = parseFloat(String(v));
+      if (isNaN(n)) throw new Error(`ValueError: could not convert string to float: ${v}`);
+      return n;
+    },
+    str: (v: any) => formatPythonValue(v),
+    bool: (v: any) => Boolean(v),
+    len: (v: any) => (v?.length !== undefined ? v.length : Object.keys(v || {}).length),
+    abs: (v: number) => Math.abs(v),
+    round: (v: number, d = 0) => Number(v.toFixed(d)),
+    max: (...args: number[]) => Math.max(...args),
+    min: (...args: number[]) => Math.min(...args),
+  };
+
+  const keys = [...Object.keys(helpers), ...Object.keys(locals)];
+  const vals = [...Object.values(helpers), ...Object.values(locals)];
+  const evalFn = new Function(...keys, `return (${jsSafeExpr});`);
+  return evalFn(...vals);
+}
+
+// Fallback execution engine that parses and executes beginner Python scripts
+// when completely offline or if the Pyodide CDN cannot be reached.
 function simulatePythonExecution(code: string, stdinInputs: string[] = []): RunResult {
   const startTime = performance.now();
   let output = "";
@@ -21,45 +140,54 @@ function simulatePythonExecution(code: string, stdinInputs: string[] = []): RunR
         continue;
       }
 
-      // Check simple print()
+      // Catch common C-style comment mistake so find_bug questions behave accurately
+      if (trimmed.startsWith("//")) {
+        throw new Error(`SyntaxError: invalid syntax at line ${lineNo}`);
+      }
+
+      // Check print(...)
       const printMatch = trimmed.match(/^print\s*\((.*)\)$/);
       if (printMatch) {
         const inner = printMatch[1].trim();
-        let val = "";
-        
-        // Handle f-string: f"..." or f'...'
-        if (/^f["'].*["']$/.test(inner)) {
-          let strContent = inner.slice(2, -1);
-          strContent = strContent.replace(/\{([^}]+)\}/g, (_, varName) => {
-            const v = varName.trim();
-            if (v in locals) return String(locals[v]);
-            try {
-              // evaluate simple arithmetic inside expr
-              const evalFn = new Function(...Object.keys(locals), `return ${v};`);
-              return evalFn(...Object.values(locals));
-            } catch {
-              return String(locals[v] ?? v);
-            }
-          });
-          val = strContent;
-        } else if ((inner.startsWith('"') && inner.endsWith('"')) || (inner.startsWith("'") && inner.endsWith("'"))) {
-          val = inner.slice(1, -1);
-        } else if (inner in locals) {
-          val = String(locals[inner]);
+        if (inner === "") {
+          output += "\n";
         } else {
-          try {
-            const evalFn = new Function(...Object.keys(locals), `return ${inner};`);
-            val = String(evalFn(...Object.values(locals)));
-          } catch {
-            val = inner;
+          const rawArgs = splitTopLevelArgs(inner);
+          let sep = " ";
+          let end = "\n";
+          const positional: string[] = [];
+
+          for (const arg of rawArgs) {
+            if (/^sep\s*=/.test(arg)) {
+              sep = String(evalPythonExpr(arg.replace(/^sep\s*=/, ""), locals));
+            } else if (/^end\s*=/.test(arg)) {
+              end = String(evalPythonExpr(arg.replace(/^end\s*=/, ""), locals));
+            } else {
+              positional.push(formatPythonValue(evalPythonExpr(arg, locals)));
+            }
           }
+          output += positional.join(sep) + end;
         }
-        output += val + "\n";
         traceSteps.push({
           line: lineNo,
           locals: { ...locals },
           output,
         });
+        continue;
+      }
+
+      // Compound assignment (+=, -=, *=, /=)
+      const compMatch = trimmed.match(/^([a-zA-Z_]\w*)\s*(\+=|-=|\*=|\/=)\s*(.*)$/);
+      if (compMatch) {
+        const [, varName, op, rhs] = compMatch;
+        const rhsVal = evalPythonExpr(rhs, locals);
+        const cur = locals[varName] ?? 0;
+        if (op === "+=") locals[varName] = cur + rhsVal;
+        else if (op === "-=") locals[varName] = cur - rhsVal;
+        else if (op === "*=") locals[varName] = cur * rhsVal;
+        else if (op === "/=") locals[varName] = cur / rhsVal;
+
+        traceSteps.push({ line: lineNo, locals: { ...locals }, output });
         continue;
       }
 
@@ -69,33 +197,19 @@ function simulatePythonExecution(code: string, stdinInputs: string[] = []): RunR
         const varName = assignMatch[1];
         const expr = assignMatch[2].trim();
 
-        // Check input()
         if (expr.startsWith("input(") && expr.endsWith(")")) {
           const promptMatch = expr.match(/^input\((.*)\)$/);
-          if (promptMatch && promptMatch[1]) {
-            const promptText = promptMatch[1].trim().replace(/^['"]|['"]$/g, "");
+          if (promptMatch && promptMatch[1].trim()) {
+            const promptText = String(evalPythonExpr(promptMatch[1].trim(), locals));
             if (promptText) output += promptText;
           }
           const userVal = inputIdx < stdinInputs.length ? stdinInputs[inputIdx++] : "Python Cadet";
           locals[varName] = userVal;
-        } else if (expr.startsWith("int(input(") || expr.startsWith("float(input(")) {
+        } else if ((expr.startsWith("int(input(") || expr.startsWith("float(input(")) && expr.endsWith("))")) {
           const userVal = inputIdx < stdinInputs.length ? stdinInputs[inputIdx++] : "10";
           locals[varName] = expr.startsWith("int") ? parseInt(userVal, 10) || 0 : parseFloat(userVal) || 0;
-        } else if ((expr.startsWith('"') && expr.endsWith('"')) || (expr.startsWith("'") && expr.endsWith("'"))) {
-          locals[varName] = expr.slice(1, -1);
-        } else if (expr === "True") {
-          locals[varName] = true;
-        } else if (expr === "False") {
-          locals[varName] = false;
-        } else if (!isNaN(Number(expr))) {
-          locals[varName] = Number(expr);
         } else {
-          try {
-            const evalFn = new Function(...Object.keys(locals), `return ${expr};`);
-            locals[varName] = evalFn(...Object.values(locals));
-          } catch {
-            locals[varName] = expr;
-          }
+          locals[varName] = evalPythonExpr(expr, locals);
         }
 
         traceSteps.push({
@@ -105,12 +219,15 @@ function simulatePythonExecution(code: string, stdinInputs: string[] = []): RunR
         });
         continue;
       }
+
+      // Attempt standalone expression / syntax check
+      evalPythonExpr(trimmed, locals);
     }
 
     const elapsed = performance.now() - startTime;
     return {
       success: true,
-      output: output || "(Code executed with no output)",
+      output: output.trimEnd() || "(Code executed with no output)",
       traceSteps,
       executionTimeMs: Math.round(elapsed),
     };
@@ -125,15 +242,22 @@ function simulatePythonExecution(code: string, stdinInputs: string[] = []): RunR
   }
 }
 
-// Global Pyodide worker instance
+// Global Pyodide worker instance and readiness promise
 let pyodideWorker: Worker | null = null;
 let isWorkerReady = false;
+let workerLoadFailed = false;
+let readyResolvers: Array<(ready: boolean) => void> = [];
+
+function notifyReady(ready: boolean) {
+  const pending = readyResolvers;
+  readyResolvers = [];
+  pending.forEach((resolve) => resolve(ready));
+}
 
 function getWorker(): Worker | null {
   if (typeof window === "undefined") return null;
-  if (!pyodideWorker) {
+  if (!pyodideWorker && !workerLoadFailed) {
     try {
-      // Inline worker blob to avoid packaging/path issues with Vite
       const workerCode = `
         let pyodide = null;
         let isPyodideLoading = false;
@@ -167,81 +291,100 @@ function getWorker(): Worker | null {
               return;
             }
 
-            let stdout = "";
-            let stderr = "";
-            let inputList = inputs ? [...inputs] : [];
+            pyodide.globals.set("__user_code__", code || "");
+            pyodide.globals.set("__user_inputs__", pyodide.toPy(inputs || []));
 
-            // Override stdout and stderr with safe max buffer limits (50KB max)
-            const MAX_OUTPUT_CHARS = 50000;
-            pyodide.setStdout({
-              batched: (str) => {
-                if (stdout.length < MAX_OUTPUT_CHARS) {
-                  stdout += str + "\\n";
-                  if (stdout.length >= MAX_OUTPUT_CHARS) {
-                    stdout += "\\n[Output truncated: maximum display limit reached]\\n";
-                  }
-                }
-              },
-            });
-            pyodide.setStderr({
-              batched: (str) => {
-                if (stderr.length < MAX_OUTPUT_CHARS) {
-                  stderr += str + "\\n";
-                }
-              },
-            });
-
-            // Execution harness with tracer
             const runnerScript = \`
 import sys
+import io
 import json
+import builtins
 
+_capture_out = io.StringIO()
+_capture_err = io.StringIO()
 _trace_steps = []
-_stdout_buffer = []
+_orig_stdout = sys.stdout
+_orig_stderr = sys.stderr
+_orig_input = builtins.input
+_input_cursor = [0]
+
+def _sandbox_input(prompt=""):
+    if prompt:
+        _capture_out.write(str(prompt))
+    if _input_cursor[0] < len(__user_inputs__):
+        val = str(__user_inputs__[_input_cursor[0]])
+        _input_cursor[0] += 1
+        return val
+    return "Python Cadet"
 
 def _tracer(frame, event, arg):
-    if event == 'line':
-        co_name = frame.f_code.co_name
+    if event == "line":
         filename = frame.f_code.co_filename
-        if '<string>' in filename or 'user_script' in filename:
+        if filename == "<user_code>":
             line_no = frame.f_lineno
             locs = {}
             for k, v in frame.f_locals.items():
-                if not k.startswith('_'):
+                if not k.startswith("_"):
                     try:
                         json.dumps(v)
                         locs[k] = v
                     except Exception:
                         locs[k] = repr(v)
-            _trace_steps.append({'line': line_no, 'locals': locs, 'output': ''})
+            _trace_steps.append({"line": line_no, "locals": locs, "output": _capture_out.getvalue()})
     return _tracer
 
-sys.settrace(_tracer)
+_run_error = None
 try:
-    exec(compile('''\${code.replace(/\\\\/g, '\\\\\\\\').replace(/'''/g, "\\\\'''")}''', '<string>', 'exec'), {})
+    sys.stdout = _capture_out
+    sys.stderr = _capture_err
+    builtins.input = _sandbox_input
+    compiled = compile(__user_code__, "<user_code>", "exec")
+    sys.settrace(_tracer)
+    exec(compiled, {})
+except Exception as exc:
+    import traceback
+    _run_error = traceback.format_exc()
 finally:
     sys.settrace(None)
+    sys.stdout = _orig_stdout
+    sys.stderr = _orig_stderr
+    builtins.input = _orig_input
+
+_final_output = _capture_out.getvalue()
+if len(_final_output) > 50000:
+    _final_output = _final_output[:50000] + "\\n[Output truncated: maximum display limit reached]"
 \`;
 
             await pyodide.runPythonAsync(runnerScript);
-            
-            // Get trace steps
+
+            const runError = pyodide.globals.get("_run_error");
+            const finalOutput = String(pyodide.globals.get("_final_output") || "");
             let steps = [];
             try {
               const stepsJson = pyodide.runPython("import json; json.dumps(_trace_steps[:50])");
               steps = JSON.parse(stepsJson);
             } catch (_) {}
 
-            postMessage({
-              id,
-              type: "SUCCESS",
-              output: stdout.trim(),
-              steps
-            });
+            if (runError) {
+              postMessage({
+                id,
+                type: "ERROR",
+                output: finalOutput,
+                error: String(runError)
+              });
+            } else {
+              postMessage({
+                id,
+                type: "SUCCESS",
+                output: finalOutput.trimEnd(),
+                steps
+              });
+            }
           } catch (err) {
             postMessage({
               id,
               type: "ERROR",
+              output: "",
               error: err.toString()
             });
           }
@@ -256,14 +399,42 @@ finally:
       pyodideWorker.onmessage = (event) => {
         if (event.data?.type === "READY") {
           isWorkerReady = true;
-          console.log("Pyodide WebAssembly Sandbox initialized!");
+          workerLoadFailed = false;
+          notifyReady(true);
+        } else if (event.data?.type === "LOAD_ERROR") {
+          isWorkerReady = false;
+          workerLoadFailed = true;
+          notifyReady(false);
         }
       };
     } catch (e) {
       console.warn("Could not start Web Worker, falling back to local Python simulator", e);
+      workerLoadFailed = true;
     }
   }
   return pyodideWorker;
+}
+
+/**
+ * Starts preloading the Pyodide WebAssembly Python runtime in the background.
+ */
+export function initPythonRunner(): void {
+  getWorker();
+}
+
+async function waitForWorkerReady(maxWaitMs = 5000): Promise<boolean> {
+  if (isWorkerReady) return true;
+  if (workerLoadFailed) return false;
+  getWorker();
+  if (!pyodideWorker) return false;
+
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(isWorkerReady), maxWaitMs);
+    readyResolvers.push((ready) => {
+      clearTimeout(timer);
+      resolve(ready);
+    });
+  });
 }
 
 export async function runPythonCode(
@@ -273,13 +444,17 @@ export async function runPythonCode(
 ): Promise<RunResult> {
   const worker = getWorker();
 
-  // If worker is unavailable or Pyodide not ready yet, use fast local simulator
+  // Give Pyodide a short window to finish initializing on the first run so real Python runs cleanly
+  if (worker && !isWorkerReady && !workerLoadFailed) {
+    await waitForWorkerReady(4500);
+  }
+
+  // If worker is still unavailable (offline / slow network), use improved local simulator
   if (!worker || !isWorkerReady) {
     return new Promise((resolve) => {
-      // Simulate slight execution delay for realism
       setTimeout(() => {
         resolve(simulatePythonExecution(code, inputs));
-      }, 100);
+      }, 60);
     });
   }
 
@@ -287,9 +462,8 @@ export async function runPythonCode(
     const runId = Math.random().toString(36).substring(7);
     const startTime = performance.now();
 
-    // 5-6s infinite loop watchdog timer
+    // Infinite loop watchdog timer
     const timer = setTimeout(() => {
-      // Terminate runaway worker if infinite loop
       if (pyodideWorker) {
         pyodideWorker.terminate();
         pyodideWorker = null;
@@ -322,7 +496,7 @@ export async function runPythonCode(
           const rawErr = e.data.error || "Unknown error";
           resolve({
             success: false,
-            output: "",
+            output: e.data.output || "",
             error: rawErr,
             friendlyError: translatePythonError(rawErr),
             executionTimeMs: elapsed,
